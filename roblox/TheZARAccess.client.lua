@@ -17,7 +17,7 @@ panel.Parent = gui
 local function element(class, size, pos, text)
     local obj = Instance.new(class)
     obj.Size, obj.Position = size, pos
-    obj.BackgroundTransparency = class == "TextButton" or class == "TextBox" and 0 or 1
+    obj.BackgroundTransparency = (class == "TextButton" or class == "TextBox") and 0 or 1
     obj.BackgroundColor3 = Color3.fromRGB(180,28,40)
     obj.TextColor3 = Color3.new(1,1,1)
     obj.Font = Enum.Font.GothamBold

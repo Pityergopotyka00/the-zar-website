@@ -1,0 +1,1106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0c">
+<title>THE ZAR — Command Center</title>
+<style>
+:root{color-scheme:dark;--bg:#080a12;--panel:#101522;--panel2:#151d2d;--line:#27334a;--text:#eef3ff;--muted:#8e9bb4;--accent:#9b7bff;--accent2:#50d9ff;--good:#6ee7b7;--danger:#ff6685;--warn:#ffd479}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 70% -15%,#38236a55,transparent 38%),radial-gradient(ellipse at 5% 40%,#123d5540,transparent 35%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#6d43ca28,transparent 48%)}
+.login-card{width:min(440px,100%);padding:clamp(25px,5vw,42px);background:linear-gradient(145deg,#151b2b,#0e1320);border:1px solid #36415d;border-radius:24px;box-shadow:0 30px 100px #0008,inset 0 1px #ffffff0d;position:relative;overflow:hidden}
+.login-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.logo{font-size:27px;font-weight:950;letter-spacing:4px}.logo span{color:var(--accent2)}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--accent2);font-weight:850;text-transform:uppercase}
+.muted{color:var(--muted)}.login-card h1{margin:24px 0 5px;font-size:30px;letter-spacing:-.8px}
+label{display:block;color:#c9d3e8;font-size:11px;font-weight:750;letter-spacing:1px;margin:17px 0 8px}
+input,select,textarea{width:100%;background:#090e19;color:var(--text);border:1px solid #303c55;border-radius:10px;padding:12px 13px;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 3px #50d9ff17}
+.btn{border:1px solid #35415a;background:#192236;color:#edf3ff;border-radius:10px;padding:10px 14px;font-weight:750}
+.btn:hover{border-color:#7180a4;background:#202c44;transform:translateY(-1px)}
+.btn-red{background:linear-gradient(110deg,#8762f7,#5d85ff);border-color:transparent;color:white;box-shadow:0 8px 25px #765bff2b}
+.btn-red:hover{background:linear-gradient(110deg,#9b7bff,#66a4ff);box-shadow:0 10px 28px #765bff44}
+.btn-wide{width:100%;margin-top:18px}.error{color:#ff8199;font-size:12px;margin-top:12px;min-height:18px}
+.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:#0b101beF;border-right:1px solid #253047;padding:24px 15px;display:flex;flex-direction:column;z-index:5;backdrop-filter:blur(20px)}
+.brand{padding:0 12px 24px;border-bottom:1px solid #253047}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px;margin-top:6px}
+.nav-label{padding:23px 12px 9px;color:#66738d;font-size:9px;letter-spacing:2px;font-weight:900}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a8b4ca;font-weight:650}
+.nav button:hover,.nav button.active{background:linear-gradient(100deg,#282247,#151e30);border-color:#443a70;color:white}
+.nav button.active{box-shadow:inset 3px 0 var(--accent),0 8px 22px #0002}
+.nav button.active .ico{color:var(--accent2)}.ico{width:20px;text-align:center;font-size:16px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #253047;padding:18px 8px 0}
+.admin-tag{font-size:11px;color:var(--muted);margin-bottom:12px}
+.main{margin-left:252px;padding:clamp(20px,3vw,42px);max-width:1800px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px;padding-bottom:20px;border-bottom:1px solid #ffffff10}
+.topbar h1{font-size:clamp(25px,3vw,34px);margin:4px 0 0;letter-spacing:-1px}
+.top-actions{display:flex;gap:8px;align-items:center}.status-dot{display:inline-block;width:7px;height:7px;background:var(--good);border-radius:50%;margin-right:7px;box-shadow:0 0 12px #6ee7b755}
+.view{display:none}.view.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.card{background:linear-gradient(145deg,#141b2a,#0e1420);border:1px solid #27334a;border-radius:16px;padding:20px;min-width:0;box-shadow:0 12px 35px #00012}
+.card:hover{border-color:#394867}
+.stat-top{display:flex;justify-content:space-between;align-items:center;color:#a8b4ca;font-size:10px;font-weight:850;letter-spacing:1px}
+.stat-icon{display:grid;place-items:center;color:var(--accent2);font-size:17px;width:32px;height:32px;border-radius:10px;border:1px solid #50d9ff24;background:#50d9ff0c}
+.stat-number{font-size:clamp(29px,3vw,38px);font-weight:900;margin:12px 0 2px;letter-spacing:-1px}
+.stat-foot{font-size:11px;color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.section-head h2{font-size:17px;margin:0;letter-spacing:-.3px}.section-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.two-col{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.form-grid .full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:12px}
+th{text-align:left;color:#93a1bc;font-weight:850;background:#171f30;font-size:10px;letter-spacing:1px}
+th,td{padding:13px 15px;border-bottom:1px solid #27334a;vertical-align:middle}
+tr:last-child td{border-bottom:0}td{color:#e2e9f7}tbody tr:hover{background:#ffffff05}
+code{font-size:11px;color:#9bdfff;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:.5px;background:#283249;color:#d5def0}
+.pill.active,.pill.paid,.pill.fulfilled{background:#12392e;color:#7ce8bb}.pill.pending{background:#3c3017;color:var(--warn)}.pill.disabled,.pill.cancelled,.pill.refunded{background:#401b2a;color:#ff9caf}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.setup-steps{border-top:1px solid var(--line);padding-top:16px}.setup-check{display:flex;align-items:flex-start;gap:11px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#ffffff04;cursor:pointer}.setup-check input{margin-top:4px;accent-color:var(--accent);width:17px;height:17px;flex:0 0 auto}.setup-check span{display:grid;gap:3px}.setup-check small{color:var(--muted);font-size:12px}.badge{border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--accent2);font-size:12px;white-space:nowrap}
+.notice{padding:13px 15px;background:#1c1b32;border:1px solid #494078;border-radius:10px;color:#d4d5ff;font-size:12px;margin-top:14px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090e19;border:1px solid var(--line);padding:14px;border-radius:10px;color:#b8c9f4;font-size:12px}
+.toast{position:fixed;right:24px;bottom:24px;background:#171f30;border:1px solid #526181;padding:13px 17px;border-radius:12px;z-index:20;max-width:360px;box-shadow:0 12px 40px #0009}
+.small{font-size:11px}.red{color:var(--danger)}
+.command-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:190px;padding:clamp(22px,4vw,38px);margin:0 0 22px;overflow:hidden;border:1px solid #4b4b85;border-radius:20px;background:radial-gradient(ellipse at 85% 50%,#50d9ff20,transparent 38%),radial-gradient(ellipse at 65% 10%,#9b7bff2b,transparent 48%),linear-gradient(115deg,#1a1b35,#111a2b 65%,#101f2c);box-shadow:inset 0 1px #ffffff0c,0 20px 50px #0003}
+.command-hero:before{content:"";position:absolute;right:8%;top:-80%;width:310px;height:310px;border:1px solid #50d9ff26;border-radius:50%;box-shadow:0 0 0 28px #50d9ff08,0 0 0 58px #9b7bff08}
+.command-hero:after{content:"";position:absolute;right:0;bottom:0;width:46%;height:2px;background:linear-gradient(90deg,transparent,var(--accent2),transparent)}
+.hero-copy{position:relative;z-index:1}.hero-kicker{display:flex;align-items:center;gap:9px;color:#a8eaff;font-size:10px;font-weight:900;letter-spacing:2px}
+.hero-title{margin:12px 0 8px;font-size:clamp(25px,4vw,42px);line-height:1.05;letter-spacing:-1.7px;font-weight:950}.hero-title span{color:var(--accent2)}
+.hero-sub{margin:0;color:#b2bfd4;font-size:13px;max-width:520px}.hero-actions{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap}
+.hero-mark{position:absolute;right:8%;top:50%;transform:translateY(-50%);font-size:100px;font-weight:1000;letter-spacing:-14px;color:#50d9ff0b;pointer-events:none}
+.tool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0}.tool-grid .btn{min-height:44px;white-space:normal;text-align:left}
+.tool-search,.tool-notes{margin-top:16px;padding-top:15px;border-top:1px solid var(--line)}.tool-search input,.tool-notes textarea{width:100%;margin-top:7px}.tool-notes textarea{resize:vertical}
+.tool-search label,.tool-notes label{display:block;font-size:10px;letter-spacing:1.4px;color:#aab8d0}.tool-notes .actions{margin-top:9px}
+.admin-activity-log{display:grid;gap:7px;max-height:220px;overflow:auto}.admin-activity-item{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;border-bottom:1px solid var(--line);padding:7px 0;font-size:12px}.admin-activity-item time{color:var(--muted);font-size:10px}
+.session-check-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.session-check-row span{flex:1;min-width:200px;color:#c8d4e8;font-size:12px}
+.zar-palette-overlay{position:fixed;inset:0;background:#02040bd9;z-index:50;display:grid;place-items:start center;padding:15vh 16px 20px;backdrop-filter:blur(8px)}
+.zar-palette{width:min(560px,100%);padding:18px;background:#121a2a;border:1px solid #3c4b6c;border-radius:16px;box-shadow:0 24px 80px #000b}.zar-palette input{margin-bottom:10px}.zar-palette button{width:100%;text-align:left;margin:3px 0}.zar-palette .muted{font-size:11px;margin-bottom:10px}
+@media(max-width:1100px){.sidebar{width:220px}.main{margin-left:220px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.sidebar{position:static;width:auto;height:auto;padding:14px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 8px 13px}.nav-label,.sidebar-bottom{display:none}.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.nav button{justify-content:center;flex-direction:column;gap:3px;padding:8px 3px;font-size:10px}.ico{font-size:15px}.main{margin:0;padding:18px 13px}.topbar{align-items:flex-start}.topbar h1{font-size:22px}.top-actions{flex-wrap:wrap;justify-content:flex-end}.top-actions .muted{display:none}.grid{gap:9px}.grid .card{padding:14px}.stat-number{font-size:26px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.section-head{align-items:flex-start;flex-wrap:wrap}.command-hero{align-items:flex-start;flex-direction:column;gap:18px}.hero-mark{right:8%;top:20%;font-size:70px}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.tool-grid{grid-template-columns:1fr}.login-card{padding:25px 20px}.topbar{gap:8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap">
+  <form id="loginForm" class="login-card">
+    <div class="logo">THE <span>ZAR</span></div>
+    <div class="eyebrow" style="margin-top:9px">Secure access // 01</div>
+    <h1>Command Center</h1>
+    <p class="muted">Authorized administrators only.</p>
+    <label for="password">ADMIN PASSWORD</label>
+    <button class="btn" type="button" id="toggleAdminPassword" style="width:100%;margin-top:8px">SHOW PASSWORD</button>
+    <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+    <button class="btn btn-red btn-wide" type="submit">ACCESS PANEL ↗</button>
+    <div id="loginError" class="error"></div>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">THE <span>ZAR</span></div>
+      <small>ADMIN COMMAND CENTER</small>
+    </div>
+    <div class="nav-label">MANAGEMENT</div>
+    <nav class="nav">
+      <button class="active" data-view="dashboard"><span class="ico">◈</span>Dashboard</button>
+      <button data-view="codes"><span class="ico">⌘</span>Codes</button>
+      <button data-view="orders"><span class="ico">▤</span>Orders</button>
+      <button data-view="giveaways"><span class="ico">✳</span>Giveaway Codes</button>
+      <button data-view="game"><span class="ico">⌁</span>Game Integration</button>
+      <button data-view="launch"><span class="ico">◷</span>Launch Date</button>
+      <button data-view="registrations"><span class="ico">◎</span>Registrations</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="admin-tag"><span class="status-dot"></span>Admin session active</div>
+      <button class="btn" id="logoutBtn" style="width:100%">↪ Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">THE ZAR / OPERATIONS</div>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="top-actions">
+        <span class="muted small"><span class="status-dot"></span>SECURE SESSION</span>
+        <button class="btn" id="refreshBtn">↻ Refresh</button>
+      </div>
+    </header>
+
+    <section id="view-dashboard" class="view active">
+      <div class="command-hero">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span class="status-dot" style="background:#ff3046;box-shadow:0 0 12px #ff3046"></span>THE ZAR / COMMAND DECK</div>
+          <div class="hero-title">CONTROL THE <span>CHAOS.</span></div>
+          <p class="hero-sub">Your launch operations, access systems and player pipeline — one command center.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-red" data-go="game">Configure Roblox ↗</button>
+          <button class="btn" data-go="codes">Generate access code +</button>
+        </div>
+        <div class="hero-mark">Z</div>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="stat-top">PRE-REGISTRATIONS <span class="stat-icon">◎</span></div><div class="stat-number" id="statRegs">—</div><div class="stat-foot">Collected signup emails</div></div>
+        <div class="card"><div class="stat-top">GENERATED CODES <span class="stat-icon">⌘</span></div><div class="stat-number" id="statCodes">—</div><div class="stat-foot">Pre-order + giveaway codes</div></div>
+        <div class="card"><div class="stat-top">ORDERS <span class="stat-icon">▤</span></div><div class="stat-number" id="statOrders">—</div><div class="stat-foot">Manually tracked orders</div></div>
+        <div class="card"><div class="stat-top">PENDING ORDERS <span class="stat-icon">◷</span></div><div class="stat-number" id="statPending">—</div><div class="stat-foot">Awaiting review</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Launch status</h2><p>Public countdown configuration</p></div><button class="btn" data-go="launch">Manage ↗</button></div>
+          <div class="eyebrow">CURRENT LAUNCH DATE</div>
+          <h2 id="dashboardLaunch" style="font-size:23px;margin:10px 0">Loading…</h2>
+          <p class="muted small">No date set means the public site can continue showing “Launching soon”.</p>
+        </div>
+        <div class="card">
+          <div class="section-head"><div><h2>Game connection</h2><p>Code validation endpoint</p></div><button class="btn" data-go="game">View ↗</button></div>
+          <h2 id="dashboardGame" style="font-size:21px;margin:15px 0">Checking…</h2>
+          <p class="muted small">Game requests must come from a trusted server, not a client LocalScript.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="section-head"><div><h2>Quick actions</h2><p>Common admin operations</p></div></div>
+        <div class="actions">
+          <button class="btn btn-red" data-go="codes">+ Create access codes</button>
+          <button class="btn" data-go="giveaways">+ Create giveaway codes</button>
+          <button class="btn" data-go="orders">Manage orders</button>
+          <button class="btn" data-go="launch">Set launch date</button>
+        </div>
+      </div>
+    
+      <div class="card zar-toolkit" style="margin-top:16px">
+        <div class="section-head"><div><h2>Operator toolkit</h2><p>Exports, clipboard, table search and private notes</p></div><span class="pill active">TOOLS READY</span></div>
+        <div class="tool-grid">
+          <button class="btn" id="toolExportRegs">↓ Export registrations CSV</button>
+          <button class="btn" id="toolCopyEmails">▣ Copy signup emails</button>
+          <button class="btn" id="toolExportOrders">↓ Export orders CSV</button>
+          <button class="btn" id="toolExportCodes">↓ Export all codes CSV</button>
+          <button class="btn" id="toolCopyGame">↗ Copy Roblox game link</button>
+          <button class="btn" id="toolCopyPlace">▣ Copy Roblox Place ID</button>
+          <button class="btn" id="toolRefreshAll">↻ Refresh all data</button>
+          <button class="btn" id="toolShortcuts">⌨ Keyboard shortcuts</button>
+        </div>
+        <div class="tool-search"><label for="toolTableSearch">SEARCH THE CURRENT TABLE</label><input id="toolTableSearch" placeholder="Type an email, code, order, status…"><span id="toolSearchCount" class="muted small">Search filters visible table rows.</span></div>
+        <div class="tool-notes"><label for="adminPrivateNotes">PRIVATE ADMIN NOTES (saved in this browser only)</label><textarea id="adminPrivateNotes" rows="3" maxlength="3000" placeholder="Launch checklist, reminders, things to verify…"></textarea><div class="actions"><button class="btn btn-red" id="saveAdminNotes">Save notes</button><button class="btn" id="clearAdminNotes">Clear notes</button><span id="adminNotesStatus" class="muted small"></span></div></div>
+        <p class="muted small">Exports include records your admin account can access. Notes stay in this browser and are not uploaded to the server.</p>
+      </div>
+
+      <div class="card admin-ops-extended" style="margin-top:16px">
+        <div class="section-head"><div><h2>Extended operations</h2><p>Backup tools, admin activity log and fast navigation</p></div><span class="pill active">LOCAL TOOLS</span></div>
+        <div class="tool-grid">
+          <button class="btn" id="toolBackupJson">↓ Export admin backup (JSON)</button>
+          <button class="btn" id="toolCopyBackup">▣ Copy backup JSON</button>
+          <button class="btn" id="toolCopyCurrentTable">▣ Copy visible table</button>
+          <button class="btn" id="toolClearActivity">⌫ Clear local activity log</button>
+        </div>
+        <div class="tool-notes"><label>RECENT ADMIN ACTIVITY (THIS BROWSER ONLY)</label><div id="adminActivityLog" class="admin-activity-log"><p class="muted small">Activity appears here after you use admin controls.</p></div></div>
+        <div class="tool-notes"><label>SESSION CHECK</label><div class="session-check-row"><span id="adminSessionState">Session status is checked by the server.</span><button class="btn" id="toolCheckSession">CHECK SESSION</button><button class="btn" id="toolOpenPalette">COMMAND PALETTE ⌘K</button></div></div>
+        <p class="muted small">JSON backup gathers current admin API data; it does not include your admin password, cookie or API secret. Local activity history is stored only in this browser.</p>
+      </div>
+<div class="card admin-quick-actions" style="margin-top:16px"><div class="section-head"><div><h2>Launch-day toolkit</h2><p>Fast actions for the final pre-launch checks</p></div></div><div class="tool-grid"><button class="btn" id="toolLaunchChecklist">↓ Download launch checklist</button><button class="btn" id="toolCopySignupLink">▣ Copy signup page link</button><button class="btn" id="toolOpenPublicSite">↗ Open public website</button><button class="btn" id="toolExportSummary">↓ Export dashboard summary</button><button class="btn" id="toolClearTableSearch">⌫ Clear table search</button></div><p class="muted small">Checklist is a local planning file. It does not certify that deployment, payments or Roblox access gates are configured.</p></div></section>
+
+    <section id="view-codes" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Create codes</h2><p>Generate pre-order / early-access codes</p></div></div>
+          <form id="codeForm">
+            <label>CODE LABEL / REWARD</label><input name="label" maxlength="120" placeholder="Early Access">
+            <div class="form-grid">
+              <div><label>QUANTITY (1–100)</label><input name="quantity" type="number" min="1" max="100" value="1" required></div>
+              <div><label>MAX USES PER CODE</label><input name="max_uses" type="number" min="1" max="10000" value="1" required></div>
+              <div class="full"><label>OPTIONAL EXPIRY</label><input name="expires_at" type="datetime-local"></div>
+            </div>
+            <button class="btn btn-red" type="submit">Generate access codes</button>
+          </form>
+          <div id="createdCodes" class="notice hidden"></div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Code rules</h2>
+          <p class="muted">Codes are stored in your D1 database. Each code can have a usage limit and optional expiry.</p>
+          <p class="muted">Disabling a code prevents future redemptions through the game API.</p>
+          <div class="notice">Important: generating a code does not confirm payment. Payment processing is not connected yet.</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="section-head"><div><h2>Access codes</h2><p>Manage existing pre-order codes</p></div><button class="btn" id="reloadCodes">↻ Reload</button></div>
+        <div id="codesTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section id="view-giveaways" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Giveaway generator</h2><p>Create free promotional codes</p></div></div>
+          <form id="giveawayForm">
+            <label>REWARD / LABEL</label><input name="label" maxlength="120" placeholder="Free Early Access">
+            <div class="form-grid">
+              <div><label>QUANTITY</label><input name="quantity" type="number" min="1" max="100" value="10" required></div>
+              <div><label>MAX USES PER CODE</label><input name="max_uses" type="number" min="1" max="10000" value="1" required></div>
+              <div class="full"><label>OPTIONAL EXPIRY</label><input name="expires_at" type="datetime-local"></div>
+            </div>
+            <button class="btn btn-red" type="submit">Generate giveaway codes</button>
+          </form>
+          <div id="createdGiveaways" class="notice hidden"></div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Giveaway management</h2>
+          <p class="muted">Giveaway codes are free promotional codes. You can create individual codes or batches, set usage limits and disable codes.</p>
+          <div class="notice">This creates and validates codes; it does not automatically grant a Roblox item. Your Roblox server must award the configured reward after successful validation.</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="section-head"><div><h2>Giveaway codes</h2><p>Issued promotional codes</p></div><button class="btn" id="reloadGiveaways">↻ Reload</button></div>
+        <div id="giveawaysTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section id="view-orders" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Add an order</h2><p>Manually record an order or pre-order</p></div></div>
+          <form id="orderForm">
+            <label>CUSTOMER EMAIL</label><input name="email" type="email" required maxlength="254" placeholder="customer@example.com">
+            <label>PRODUCT</label><input name="product" maxlength="120" value="The ZAR Early Access">
+            <label>NOTES</label><textarea name="notes" maxlength="500" rows="3" placeholder="Optional notes"></textarea>
+            <button class="btn btn-red" type="submit">Create pending order</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Order status</h2>
+          <p class="muted">Orders can be marked pending, paid, fulfilled, cancelled or refunded.</p>
+          <div class="notice">Manual status changes are not payment verification. Do not mark an order paid until you've independently confirmed payment.</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="section-head"><div><h2>Orders</h2><p>All recorded orders</p></div><button class="btn" id="reloadOrders">↻ Reload</button></div>
+        <div id="ordersTable" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section id="view-game" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Game integration</h2><p>Server-side code validation</p></div></div>
+          <div class="eyebrow">REDEMPTION ENDPOINT</div>
+          <pre>POST /api/game/redeem
+Authorization: Bearer YOUR_GAME_API_KEY
+Content-Type: application/json
+
+{
+  "code": "ZAR-ABCDE-FGHIJ"
+}</pre>
+          <div class="notice">Your Cloudflare secret is never displayed here. Roblox server scripts must send it as a Bearer token. Never put it in a LocalScript, GUI, or ReplicatedStorage.</div>
+          <div class="actions"><button class="btn" id="refreshGame">Refresh setup status</button><span id="gameStatus" class="muted small"></span></div>
+          <div class="card" style="margin-top:16px"><h2>Roblox Studio Lua setup</h2><p>In Roblox Studio, open Explorer → ServerScriptService → click + → Script. Replace the default code with the full script below. Enable Game Settings → Security → Allow HTTP Requests. Replace the API key placeholder in the script with your Cloudflare GAME_API_KEY. Keep this as a server Script, never a LocalScript.</p><button class="btn btn-red" type="button" id="zarCopyLua">Copy full Lua</button><textarea id="zarLuaSource" rows="24" readonly spellcheck="false" style="width:100%;font:12px/1.5 monospace;white-space:pre;overflow:auto;margin-top:12px">-- THE ZAR — server-side access-code redemption template
+-- Place this Script in ServerScriptService.
+-- IMPORTANT:
+-- 1. Replace API_KEY below with the SAME value you saved as Cloudflare's GAME_API_KEY.
+-- 2. Never put the key in a LocalScript, ReplicatedStorage, a GUI, or any client-visible object.
+-- 3. This validates codes and returns the reward label. Your game must decide what the reward grants.
+-- 4. This does not automatically block players from joining the experience.
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local API_URL = "https://the-zar-website.klucsik-marton2.workers.dev/api/game/redeem"
+local API_KEY = "PASTE_THE_SAME_GAME_API_KEY_HERE"
+
+local remote = ReplicatedStorage:FindFirstChild("ZAR_RedeemCode")
+if not remote then
+    remote = Instance.new("RemoteFunction")
+    remote.Name = "ZAR_RedeemCode"
+    remote.Parent = ReplicatedStorage
+end
+
+local lastRequestAt = {}
+local claimedThisSession = {}
+
+local MIN_REQUEST_INTERVAL = 3
+
+Players.PlayerRemoving:Connect(function(player)
+    lastRequestAt[player.UserId] = nil
+    claimedThisSession[player.UserId] = nil
+end)
+
+remote.OnServerInvoke = function(player, submittedCode)
+    if type(submittedCode) ~= "string" then
+        return { ok = false, message = "Enter a valid code." }
+    end
+
+    local code = submittedCode:match("^%s*(.-)%s*$")
+    if #code < 1 or #code > 40 then
+        return { ok = false, message = "Enter a valid code." }
+    end
+
+    local now = os.clock()
+    local previous = lastRequestAt[player.UserId] or 0
+    if now - previous < MIN_REQUEST_INTERVAL then
+        return { ok = false, message = "Please wait a moment before trying again." }
+    end
+    lastRequestAt[player.UserId] = now
+
+    if claimedThisSession[player.UserId] then
+        return { ok = false, message = "A code has already been redeemed in this server session." }
+    end
+
+    if API_KEY == "" or API_KEY == "PASTE_THE_SAME_GAME_API_KEY_HERE" then
+        warn("THE ZAR integration: set API_KEY in this ServerScript.")
+        return { ok = false, message = "Code redemption is temporarily unavailable." }
+    end
+
+    local requestBody = HttpService:JSONEncode({ code = code })
+    local success, response = pcall(function()
+        return HttpService:RequestAsync({
+            Url = API_URL,
+            Method = "POST",
+            Headers = {
+                ["Content-Type"] = "application/json",
+                ["Authorization"] = "Bearer " .. API_KEY,
+            },
+            Body = requestBody,
+        })
+    end)
+
+    if not success then
+        warn("THE ZAR code API request failed:", response)
+        return { ok = false, message = "Could not contact The ZAR servers. Try again later." }
+    end
+
+    local data
+    local decoded, result = pcall(function()
+        return HttpService:JSONDecode(response.Body)
+    end)
+    if decoded then
+        data = result
+    else
+        data = {}
+    end
+
+    if not response.Success or data.ok ~= true then
+        return {
+            ok = false,
+            message = type(data.message) == "string" and data.message
+                or "That code could not be redeemed.",
+        }
+    end
+
+    claimedThisSession[player.UserId] = true
+
+    -- TODO: Add your trusted server-side reward/access logic here.
+    -- Do not grant valuable rewards from a LocalScript.
+    return {
+        ok = true,
+        type = tostring(data.type or ""),
+        reward = tostring(data.reward or "Access approved"),
+        message = "Code accepted.",
+    }
+end
+</textarea><p class="notice">This code validates and consumes a code. It does not yet automatically block game joins or grant permanent access; those require additional game-side logic.</p></div><div class="setup-steps" style="margin-top:18px">
+            <div class="section-head"><div><h2>Connection setup</h2><p>Follow these steps to connect your published Roblox experience</p></div><span id="gameSetupProgress" class="badge">0 / 4</span></div>
+            <label class="setup-check"><input type="checkbox" id="gameStepSecret"> <span><strong>Step 1 — Worker secret</strong><small>Add <code>GAME_API_KEY</code> in Cloudflare Worker settings. It must stay private.</small></span></label>
+            <label class="setup-check"><input type="checkbox" id="gameStepHttp"> <span><strong>Step 2 — Enable HTTP requests</strong><small>In Roblox Studio, open Game Settings → Security → enable Allow HTTP Requests.</small></span></label>
+            <label class="setup-check"><input type="checkbox" id="gameStepScript"> <span><strong>Step 3 — Add the server script</strong><small>Put the integration Script inside ServerScriptService, never a LocalScript.</small></span></label>
+            <label class="setup-check"><input type="checkbox" id="gameStepTest"> <span><strong>Step 4 — Test with a real code</strong><small>Create a test code below in Codes or Giveaway Codes, then redeem it in a private test server.</small></span></label>
+            <div class="actions"><button class="btn" type="button" id="copyGameEndpoints">Copy API endpoints</button><button class="btn" type="button" id="copyGameScriptLink">Copy server script link</button><button class="btn btn-red" type="button" id="saveGameChecklist">Save checklist</button></div>
+            <p class="muted small">Checklist items are saved in this browser only. “Secret configured” confirms Cloudflare has a secret with that name; it does not prove Roblox can connect yet.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head"><div><h2>Roblox Setup</h2><p>Configure how players enter THE ZAR</p></div></div>
+          <form id="robloxSettingsForm" class="form-grid">
+            <label>Roblox Place ID<input name="place_id" inputmode="numeric" required value="138362141815839"></label>
+            <label>Universe ID (optional)<input name="universe_id" inputmode="numeric" placeholder="Leave blank if unknown"></label>
+            <label>Access mode
+              <select name="access_mode">
+                <option value="code">Require an access code</option>
+                <option value="closed">Closed — nobody can enter</option>
+                <option value="open">Open — no code required</option>
+              </select>
+            </label>
+            <label>Remember approved access
+              <select name="remember_mode">
+                <option value="account">Remember per Roblox account</option>
+                <option value="session">This server session only</option>
+              </select>
+            </label>
+            <div class="actions"><button class="btn btn-red" type="submit">Save Roblox Setup</button><span id="robloxSaveStatus" class="muted small"></span></div>
+          </form>
+          <div class="card" style="margin-top:16px">
+            <div class="section-head"><div><h2>Roblox Setup — Code Input Screen</h2><p>Code B · LocalScript · the black screen players see</p></div><span class="pill active">COPY-PASTE LUA</span></div>
+            <p>This is the <strong>player interface</strong>, not the security validator. It creates a full-screen black panel with a code box and Redeem button, then asks the server script named below to validate the code.</p>
+            <p><strong>Where to put it:</strong> Roblox Studio → StarterPlayer → StarterPlayerScripts → click <strong>+</strong> → LocalScript. Name it <code>ZAR_AccessScreen</code>, replace its contents with this code, and keep the server validator in <code>ServerScriptService</code>.</p>
+            <button class="btn btn-red" type="button" id="zarCopyClientLua">Copy Code B — Access Screen</button>
+            <textarea id="zarClientLuaSource" rows="26" readonly spellcheck="false" style="width:100%;font:12px/1.5 monospace;white-space:pre;overflow:auto;margin-top:12px">-- THE ZAR — Code B: player-facing access screen
+-- Place this LocalScript in StarterPlayer > StarterPlayerScripts.
+-- It requires Code A (the server validator) to create ReplicatedStorage.ZAR_RedeemCode.
+-- This screen is UI only: never put the API key in this LocalScript.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Save the game's current mouse state. Some FPS/camera scripts re-lock it every frame,
+-- so the access screen will actively keep it unlocked until access succeeds.
+local previousMouseBehavior = UserInputService.MouseBehavior
+local previousMouseIconEnabled = UserInputService.MouseIconEnabled
+local mouseUnlockBound = false
+
+local function restoreMouse()
+    if mouseUnlockBound then
+        RunService:UnbindFromRenderStep("ZAR_UnlockMouse")
+        mouseUnlockBound = false
+    end
+    UserInputService.MouseBehavior = previousMouseBehavior
+    UserInputService.MouseIconEnabled = previousMouseIconEnabled
+end
+
+local function keepMouseUnlocked()
+    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    UserInputService.MouseIconEnabled = true
+end
+
+keepMouseUnlocked()
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local remote = ReplicatedStorage:WaitForChild("ZAR_RedeemCode", 30)
+
+if not remote or not remote:IsA("RemoteFunction") then
+    warn("THE ZAR: server validator missing. Check Code A in ServerScriptService.")
+    return
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ZARAccessScreen"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 100000
+gui.Parent = playerGui
+
+-- Run after normal camera scripts so they cannot re-lock the cursor while this screen is open.
+RunService:BindToRenderStep("ZAR_UnlockMouse", Enum.RenderPriority.Last.Value + 1, function()
+    if gui.Parent then
+        keepMouseUnlocked()
+    else
+        RunService:UnbindFromRenderStep("ZAR_UnlockMouse")
+        mouseUnlockBound = false
+    end
+end)
+mouseUnlockBound = true
+
+local background = Instance.new("Frame")
+background.Name = "Blackout"
+background.Size = UDim2.fromScale(1, 1)
+background.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+background.BorderSizePixel = 0
+background.Parent = gui
+
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.5)
+panel.Size = UDim2.new(0.88, 0, 0, 270)
+panel.BackgroundColor3 = Color3.fromRGB(12, 15, 24)
+panel.BorderSizePixel = 0
+panel.Parent = background
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
+
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize = Vector2.new(440, 270)
+limit.MinSize = Vector2.new(280, 270)
+limit.Parent = panel
+
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1
+title.Position = UDim2.new(0, 22, 0, 20)
+title.Size = UDim2.new(1, -44, 0, 42)
+title.Font = Enum.Font.GothamBlack
+title.Text = "THE ZAR"
+title.TextColor3 = Color3.fromRGB(80, 217, 255)
+title.TextSize = 28
+title.Parent = panel
+
+local subtitle = Instance.new("TextLabel")
+subtitle.BackgroundTransparency = 1
+subtitle.Position = UDim2.new(0, 22, 0, 65)
+subtitle.Size = UDim2.new(1, -44, 0, 28)
+subtitle.Font = Enum.Font.Gotham
+subtitle.Text = "Enter your access code to continue"
+subtitle.TextColor3 = Color3.fromRGB(220, 226, 240)
+subtitle.TextSize = 14
+subtitle.Parent = panel
+
+local input = Instance.new("TextBox")
+input.Position = UDim2.new(0, 22, 0, 108)
+input.Size = UDim2.new(1, -44, 0, 44)
+input.BackgroundColor3 = Color3.fromRGB(24, 30, 44)
+input.BorderSizePixel = 0
+input.ClearTextOnFocus = false
+input.Font = Enum.Font.Gotham
+input.PlaceholderText = "ZAR-ABCDE-FGHIJ"
+input.Text = ""
+input.TextColor3 = Color3.fromRGB(255, 255, 255)
+input.PlaceholderColor3 = Color3.fromRGB(130, 145, 170)
+input.TextSize = 16
+input.Parent = panel
+Instance.new("UICorner", input).CornerRadius = UDim.new(0, 8)
+
+local redeem = Instance.new("TextButton")
+redeem.Position = UDim2.new(0, 22, 0, 166)
+redeem.Size = UDim2.new(1, -44, 0, 42)
+redeem.BackgroundColor3 = Color3.fromRGB(80, 130, 255)
+redeem.BorderSizePixel = 0
+redeem.Font = Enum.Font.GothamBold
+redeem.Text = "REDEEM ACCESS CODE"
+redeem.TextColor3 = Color3.fromRGB(255, 255, 255)
+redeem.TextSize = 14
+redeem.Parent = panel
+Instance.new("UICorner", redeem).CornerRadius = UDim.new(0, 8)
+
+local status = Instance.new("TextLabel")
+status.BackgroundTransparency = 1
+status.Position = UDim2.new(0, 22, 0, 216)
+status.Size = UDim2.new(1, -44, 0, 34)
+status.Font = Enum.Font.Gotham
+status.Text = "Access required"
+status.TextColor3 = Color3.fromRGB(160, 175, 200)
+status.TextSize = 12
+status.TextWrapped = true
+status.Parent = panel
+
+local busy = false
+redeem.Activated:Connect(function()
+    if busy then return end
+    if input.Text:match("^%s*(.-)%s*$") == "" then
+        status.Text = "Enter your access code first."
+        status.TextColor3 = Color3.fromRGB(255, 130, 150)
+        return
+    end
+
+    busy = true
+    redeem.Text = "CHECKING..."
+    status.Text = "Checking code with THE ZAR..."
+    status.TextColor3 = Color3.fromRGB(160, 210, 255)
+
+    local ok, result = pcall(function()
+        return remote:InvokeServer(input.Text)
+    end)
+
+    if ok and type(result) == "table" and result.ok == true then
+        status.Text = "Access code accepted."
+        status.TextColor3 = Color3.fromRGB(110, 235, 185)
+        task.wait(0.5)
+        gui:Destroy()
+        restoreMouse() -- Return the mouse to the game's normal state after successful access.
+        return
+    end
+
+    status.Text = (ok and type(result) == "table" and result.message)
+        or "Could not verify the code. Try again."
+    status.TextColor3 = Color3.fromRGB(255, 130, 150)
+    redeem.Text = "REDEEM ACCESS CODE"
+    busy = false
+end)
+
+input.FocusLost:Connect(function(enterPressed)
+    if enterPressed then redeem:Activate() end
+end)
+</textarea>
+            <div class="notice"><strong>What this code does:</strong> displays the black access-code screen and submits the entered code to Code A. <strong>What it does not do:</strong> this UI alone cannot securely block gameplay or stop an exploit from bypassing a client screen. The server-side game logic must enforce the access decision too. Test both scripts in a private server before publishing.</div>
+          </div>
+          <div class="notice">These settings are saved to your website and exposed only to authenticated Roblox server scripts. The Roblox game still needs a server Script and screen LocalScript that read these settings before they can enforce the gate.</div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Response example</h2>
+          <pre>{
+  "ok": true,
+  "type": "giveaway",
+  "reward": "Free Early Access"
+}</pre>
+          <p class="muted">The endpoint validates and consumes a code use. Your Roblox server must then decide what reward to grant and prevent the same player from claiming the reward twice.</p>
+          <div class="notice">The API key must be configured as a Cloudflare Worker secret named <code>GAME_API_KEY</code>. This admin panel never displays the secret.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-launch" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div><h2>Launch scheduling</h2><p>Control the public website countdown</p></div></div>
+          <form id="launchForm">
+            <label>LAUNCH DATE AND TIME</label>
+            <input id="launchAt" type="datetime-local">
+            <p class="muted small">Leave blank to remove the countdown and keep the launch date undecided.</p>
+            <div class="actions">
+              <button class="btn btn-red" type="submit">Save launch date</button>
+              <button class="btn" type="button" id="clearLaunch">Clear date</button>
+            </div>
+          </form>
+          <div id="launchMessage" class="muted small" style="margin-top:14px"></div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">PUBLIC STATUS</div>
+          <h2 id="launchPreview" style="font-size:24px;margin:12px 0">Loading…</h2>
+          <p class="muted">This setting is read by your public website through <code>/api/launch</code>.</p>
+          <div class="notice">Save a date only when the launch schedule is confirmed. You can change or clear it here later.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-registrations" class="view">
+      <div class="card">
+        <div class="section-head"><div><h2>Pre-registrations</h2><p>People who signed up on the public website</p></div><button class="btn" id="reloadRegs">↻ Reload</button></div>
+        <p class="muted small" id="registrationCount"></p>
+        <div id="registrationsTable" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      ...(options.body ? {"Content-Type": "application/json"} : {}),
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401) showLogin();
+    throw new Error(data.message || "Request failed.");
+  }
+  return data;
+}
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.add("hidden"), 3500);
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function showLogin() {
+  $("#app").classList.add("hidden");
+  $("#loginScreen").classList.remove("hidden");
+}
+
+function showApp() {
+  $("#loginScreen").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+}
+
+function showView(name) {
+  $$(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + name));
+  $$(".nav button").forEach(el => el.classList.toggle("active", el.dataset.view === name));
+  const titles = {
+    dashboard:"Dashboard", codes:"Codes", orders:"Orders",
+    giveaways:"Giveaway Codes", game:"Game Integration",
+    launch:"Launch Date", registrations:"Registrations"
+  };
+  $("#pageTitle").textContent = titles[name] || "Dashboard";
+  loadView(name).catch(e => toast(e.message));
+}
+
+  $$(".nav button").forEach(btn => btn.addEventListener("click", () => { showView(btn.dataset.view); if(typeof zarActivity==="function") zarActivity("Opened "+btn.textContent.trim()); }));
+$$("[data-go]").forEach(btn => btn.addEventListener("click", () => showView(btn.dataset.go)));
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#loginError").textContent = "";
+  try {
+    await api("/api/admin/login", {
+      method:"POST",
+      body:JSON.stringify({password:$("#password").value})
+    });
+    $("#password").value = "";
+    showApp();
+    showView("dashboard");
+    toast("Welcome to the command center.");
+  } catch (err) {
+    $("#loginError").textContent = err.message;
+  }
+});
+
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await api("/api/admin/logout", {method:"POST", body:"{}"}); }
+  finally { showLogin(); toast("Logged out."); }
+});
+
+$("#refreshBtn").addEventListener("click", () => { if(typeof zarActivity==="function") zarActivity("Refreshed current admin view"); return loadView(
+  $$(".view").find(el => el.classList.contains("active"))?.id.replace("view-","") || "dashboard"
+).then(() => toast("Data refreshed.")).catch(e => toast(e.message)); });
+
+async function loadView(name) {
+  if (name === "dashboard") await loadDashboard();
+  if (name === "codes") await loadCodes("preorder");
+  if (name === "giveaways") await loadCodes("giveaway");
+  if (name === "orders") await loadOrders();
+  if (name === "launch") await loadLaunch();
+  if (name === "registrations") await loadRegistrations();
+  if (name === "game") await loadGame();
+}
+
+async function loadDashboard() {
+  const [stats, settings, game] = await Promise.all([
+    api("/api/admin/stats"), api("/api/admin/settings"), api("/api/admin/game-status")
+  ]);
+  $("#statRegs").textContent = stats.registrations;
+  $("#statCodes").textContent = stats.codes;
+  $("#statOrders").textContent = stats.orders;
+  $("#statPending").textContent = stats.pending_orders;
+  const date = settings.launch_at ? new Date(settings.launch_at) : null;
+  $("#dashboardLaunch").textContent = date && !Number.isNaN(date.getTime())
+    ? date.toLocaleString() : "LAUNCHING SOON";
+  $("#dashboardGame").textContent = game.configured ? "API key configured" : "Setup required";
+}
+
+function dateText(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? escapeHtml(value) : escapeHtml(date.toLocaleString());
+}
+
+async function loadCodes(type) {
+  const data = await api("/api/admin/codes?type=" + encodeURIComponent(type));
+  const target = type === "giveaway" ? "#giveawaysTable" : "#codesTable";
+  const list = data.codes || [];
+  if (!list.length) {
+    $(target).innerHTML = '<div class="empty">No codes yet. Generate your first batch above.</div>';
+    return;
+  }
+  $(target).innerHTML = `<table><thead><tr>
+    <th>CODE</th><th>LABEL / REWARD</th><th>USES</th><th>EXPIRES</th><th>STATUS</th><th>ACTION</th>
+    </tr></thead><tbody>${list.map(c => `<tr>
+    <td><code>${escapeHtml(c.code)}</code><br><button class="btn copy-code" data-code="${escapeHtml(c.code)}" style="padding:4px 7px;margin-top:5px">Copy</button></td>
+    <td>${escapeHtml(c.label || (c.type === "giveaway" ? "Giveaway" : "Early access"))}</td>
+    <td>${Number(c.uses)}/${Number(c.max_uses)}</td>
+    <td>${dateText(c.expires_at)}</td>
+    <td><span class="pill ${escapeHtml(c.status)}">${escapeHtml(c.status)}</span></td>
+    <td>${c.status === "active" ? `<button class="btn disable-code" data-id="${Number(c.id)}">Disable</button>` : "—"}</td>
+    </tr>`).join("")}</tbody></table>`;
+
+  $$(target + " .copy-code").forEach(btn => btn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(btn.dataset.code); toast("Code copied."); }
+    catch { toast("Copy not available in this browser."); }
+  }));
+
+  $$(target + " .disable-code").forEach(btn => btn.addEventListener("click", async () => {
+    if (!confirm("Disable this code? It will no longer be redeemable.")) return;
+    try {
+      await api("/api/admin/codes/update", {
+        method:"POST", body:JSON.stringify({id:Number(btn.dataset.id),status:"disabled"})
+      });
+      toast("Code disabled.");
+      await loadCodes(type);
+    } catch (e) { toast(e.message); }
+  }));
+}
+
+function setupCodeForm(formId, type, resultId) {
+  $(formId).addEventListener("submit", async e => {
+    e.preventDefault();
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
+    const expiry = form.get("expires_at");
+    const payload = {
+      type,
+      label:form.get("label"),
+      quantity:Number(form.get("quantity")),
+      max_uses:Number(form.get("max_uses")),
+      expires_at:expiry ? new Date(expiry).toISOString() : null
+    };
+    try {
+      const result = await api("/api/admin/codes", {
+        method:"POST", body:JSON.stringify(payload)
+      });
+      const box = $(resultId);
+      box.innerHTML = "<strong>Codes created — save them now:</strong><br><br>" +
+        result.codes.map(c => "<code>" + escapeHtml(c) + "</code>").join("<br>");
+      box.classList.remove("hidden");
+      toast(result.codes.length + " code(s) generated.");
+      formElement.reset();
+      await loadCodes(type);
+      if (type === "preorder") $("#view-codes").querySelector('[name="max_uses"]').value = "1";
+      else $("#view-giveaways").querySelector('[name="max_uses"]').value = "1";
+    } catch (err) { toast(err.message); }
+  });
+}
+
+setupCodeForm("#codeForm", "preorder", "#createdCodes");
+setupCodeForm("#giveawayForm", "giveaway", "#createdGiveaways");
+$("#reloadCodes").addEventListener("click", () => loadCodes("preorder").catch(e => toast(e.message)));
+$("#reloadGiveaways").addEventListener("click", () => loadCodes("giveaway").catch(e => toast(e.message)));
+
+async function loadOrders() {
+  const data = await api("/api/admin/orders");
+  const list = data.orders || [];
+  if (!list.length) {
+    $("#ordersTable").innerHTML = '<div class="empty">No orders recorded yet.</div>';
+    return;
+  }
+  const statuses = ["pending","paid","fulfilled","cancelled","refunded"];
+  $("#ordersTable").innerHTML = `<table><thead><tr>
+    <th>REFERENCE</th><th>CUSTOMER</th><th>PRODUCT</th><th>CREATED</th><th>STATUS</th><th>SAVE</th>
+    </tr></thead><tbody>${list.map(o => `<tr>
+    <td><code>${escapeHtml(o.order_ref)}</code></td>
+    <td>${escapeHtml(o.email)}</td><td>${escapeHtml(o.product)}</td>
+    <td>${dateText(o.created_at)}</td>
+    <td><select class="order-status" data-id="${Number(o.id)}">${statuses.map(s => `<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
+    <td><button class="btn save-order" data-id="${Number(o.id)}">Save</button></td>
+    </tr>`).join("")}</tbody></table>`;
+
+  $$("#ordersTable .save-order").forEach(btn => btn.addEventListener("click", async () => {
+    const select = $(`#ordersTable .order-status[data-id="${btn.dataset.id}"]`);
+    try {
+      await api("/api/admin/orders/update", {
+        method:"POST",
+        body:JSON.stringify({id:Number(btn.dataset.id),status:select.value})
+      });
+      toast("Order status updated.");
+      await loadDashboard();
+    } catch (e) { toast(e.message); }
+  }));
+}
+
+$("#orderForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const formElement = e.currentTarget;
+  const f = new FormData(formElement);
+  try {
+    const result = await api("/api/admin/orders", {
+      method:"POST",
+      body:JSON.stringify({
+        email:f.get("email"), product:f.get("product"), notes:f.get("notes")
+      })
+    });
+    toast("Order created: " + result.order_ref);
+    formElement.reset();
+    await loadOrders();
+    await loadDashboard();
+  } catch (err) { toast(err.message); }
+});
+$("#reloadOrders").addEventListener("click", () => loadOrders().catch(e => toast(e.message)));
+
+function toLocalInput(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0,16);
+}
+
+async function loadLaunch() {
+  const data = await api("/api/admin/settings");
+  $("#launchAt").value = data.launch_at ? toLocalInput(data.launch_at) : "";
+  const text = data.launch_at ? new Date(data.launch_at).toLocaleString() : "LAUNCHING SOON";
+  $("#launchPreview").textContent = text;
+  $("#launchMessage").textContent = data.updated_at ? "Last updated: " + data.updated_at : "";
+}
+
+async function saveLaunch(value) {
+  const launchAt = value ? new Date(value).toISOString() : null;
+  await api("/api/admin/settings", {
+    method:"POST", body:JSON.stringify({launch_at:launchAt})
+  });
+  toast(launchAt ? "Launch date saved." : "Launch date cleared.");
+  await loadLaunch();
+  await loadDashboard();
+}
+
+$("#launchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try { await saveLaunch($("#launchAt").value); }
+  catch (err) { toast(err.message); }
+});
+$("#clearLaunch").addEventListener("click", async () => {
+  $("#launchAt").value = "";
+  try { await saveLaunch(""); }
+  catch (err) { toast(err.message); }
+});
+
+async function loadRegistrations() {
+  const data = await api("/api/admin/registrations");
+  const list = data.registrations || [];
+  $("#registrationCount").textContent = "Total registrations: " + data.total;
+  if (!list.length) {
+    $("#registrationsTable").innerHTML = '<div class="empty">No registrations yet.</div>';
+    return;
+  }
+  $("#registrationsTable").innerHTML = `<table><thead><tr><th>EMAIL</th><th>REGISTERED</th></tr></thead><tbody>
+    ${list.map(r => `<tr><td>${escapeHtml(r.email)}</td><td>${dateText(r.created_at)}</td></tr>`).join("")}
+    </tbody></table>`;
+}
+$("#reloadRegs").addEventListener("click", () => loadRegistrations().catch(e => toast(e.message)));
+
+const zarLuaSourceText = $("#zarLuaSource").value;
+$("#zarLuaSource").value = zarLuaSourceText;
+async function copySetupCode(text, textarea, successMessage) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      toast(successMessage);
+      return;
+    }
+  } catch {}
+  // Fallback for browsers where Clipboard API access is blocked.
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch {}
+  if (copied) toast(successMessage);
+  else toast("Code selected. Press Ctrl+C (or long-press and Copy on mobile).");
+}
+$("#zarCopyLua").addEventListener("click", () =>
+  copySetupCode(zarLuaSourceText, $("#zarLuaSource"), "Code A copied — paste into ServerScriptService > Script.")
+);
+const zarClientLuaSourceText = $("#zarClientLuaSource").value;
+$("#zarCopyClientLua").addEventListener("click", () =>
+  copySetupCode(zarClientLuaSourceText, $("#zarClientLuaSource"), "Code B copied — paste into StarterPlayer > StarterPlayerScripts > LocalScript.")
+);
+const gameChecklistIds = ["gameStepSecret","gameStepHttp","gameStepScript","gameStepTest"];
+function updateGameChecklist() {
+  const done = gameChecklistIds.filter(id => $("#"+id)?.checked).length;
+  $("#gameSetupProgress").textContent = done + " / " + gameChecklistIds.length;
+}
+gameChecklistIds.forEach(id => {
+  const el = $("#"+id);
+  if (!el) return;
+  el.checked = localStorage.getItem("zar_"+id) === "1";
+  el.addEventListener("change", () => {
+    localStorage.setItem("zar_"+id, el.checked ? "1" : "0");
+    updateGameChecklist();
+  });
+});
+updateGameChecklist();
+$("#saveGameChecklist").addEventListener("click", () => {
+  gameChecklistIds.forEach(id => localStorage.setItem("zar_"+id, $("#"+id).checked ? "1" : "0"));
+  updateGameChecklist();
+  toast("Setup checklist saved in this browser.");
+});
+$("#copyGameEndpoints").addEventListener("click", async () => {
+  const text = ["THE ZAR API endpoints","GET https://the-zar-website.klucsik-marton2.workers.dev/api/game/config","POST https://the-zar-website.klucsik-marton2.workers.dev/api/game/redeem","Authorization: Bearer YOUR_GAME_API_KEY"].join("\n");
+  try { await navigator.clipboard.writeText(text); toast("API endpoints copied."); }
+  catch { toast("Clipboard access failed."); }
+});
+$("#copyGameScriptLink").addEventListener("click", async () => {
+  const text = "https://github.com/Pityergopotyka00/the-zar-website/blob/main/roblox/TheZARCodeRedeem.server.lua";
+  try { await navigator.clipboard.writeText(text); toast("Server script link copied."); }
+  catch { toast("Clipboard access failed."); }
+});
+
+async function loadGame() {
+  const [data, settings] = await Promise.all([
+    api("/api/admin/game-status"), api("/api/admin/game-settings")
+  ]);
+  $("#gameStatus").textContent = data.configured ? "API secret configured." : "GAME_API_KEY secret is missing.";
+  $("#gameStatus").style.color = data.configured ? "#7ce5a4" : "#ff858b";
+  $("#dashboardGame").textContent = data.configured ? "API key configured" : "Setup required";
+  const form = $("#robloxSettingsForm");
+  form.elements.place_id.value = settings.place_id || "138362141815839";
+  form.elements.universe_id.value = settings.universe_id || "";
+  form.elements.access_mode.value = settings.access_mode || "code";
+  form.elements.remember_mode.value = settings.remember_mode || "account";
+  $("#robloxSaveStatus").textContent = "Settings loaded.";
+}
+$("#robloxSettingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const data = Object.fromEntries(new FormData(form).entries());
+  const status = $("#robloxSaveStatus");
+  status.textContent = "Saving…";
+  try {
+    await api("/api/admin/game-settings", {method:"POST", body:JSON.stringify(data)});
+    status.textContent = "Saved successfully.";
+    toast("Roblox Setup saved.");
+    await loadGame();
+  } catch (error) {
+    status.textContent = error.message;
+    toast(error.message);
+  }
+});
+$("#refreshGame").addEventListener("click", () => loadGame().catch(e => toast(e.message)));
+
+
+function csvDownload(filename, rows) {
+  const quote = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
+  const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a"); link.href=url; link.download=filename;
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  toast("Export downloaded: " + filename);
+}
+async function toolData(path,key) { const d=await api(path); return d[key]||[]; }
+$("#toolExportRegs").addEventListener("click",async()=>{try{const rows=await toolData("/api/admin/registrations","registrations");csvDownload("the-zar-registrations.csv",[["Email","Registered"],...rows.map(r=>[r.email,r.created_at])]);}catch(e){toast(e.message)}});
+$("#toolCopyEmails").addEventListener("click",async()=>{try{const rows=await toolData("/api/admin/registrations","registrations");if(!rows.length)return toast("No signup emails to copy.");await navigator.clipboard.writeText(rows.map(r=>r.email).join("\n"));toast(rows.length+" signup emails copied.");}catch(e){toast("Clipboard access failed or signup list unavailable.")}});
+$("#toolExportOrders").addEventListener("click",async()=>{try{const rows=await toolData("/api/admin/orders","orders");csvDownload("the-zar-orders.csv",[["Reference","Email","Product","Status","Created"],...rows.map(r=>[r.order_ref,r.email,r.product,r.status,r.created_at])]);}catch(e){toast(e.message)}});
+$("#toolExportCodes").addEventListener("click",async()=>{try{const [p,g]=await Promise.all([api("/api/admin/codes?type=preorder"),api("/api/admin/codes?type=giveaway")]);const rows=[...(p.codes||[]),...(g.codes||[])];csvDownload("the-zar-codes.csv",[["Code","Type","Label","Uses","Max uses","Expiry","Status"],...rows.map(r=>[r.code,r.type,r.label,r.uses,r.max_uses,r.expires_at,r.status])]);}catch(e){toast(e.message)}});
+$("#toolCopyGame").addEventListener("click",async()=>{try{await navigator.clipboard.writeText("https://www.roblox.com/games/138362141815839/The-ZAR");toast("Roblox game link copied.");}catch{toast("Clipboard access failed.")}});
+$("#toolCopyPlace").addEventListener("click",async()=>{try{await navigator.clipboard.writeText("138362141815839");toast("Place ID copied.");}catch{toast("Clipboard access failed.")}});
+$("#toolRefreshAll").addEventListener("click",async()=>{try{await Promise.all([loadDashboard(),loadRegistrations(),loadOrders(),loadCodes("preorder"),loadCodes("giveaway")]);toast("Dashboard, signups, orders and codes refreshed.");}catch(e){toast(e.message)}});
+$("#toolShortcuts").addEventListener("click",()=>toast("Shortcuts: / focuses table search · Esc clears search · Ctrl+Shift+R refreshes admin data"));
+$("#adminPrivateNotes").value=localStorage.getItem("zar_admin_private_notes")||"";
+$("#saveAdminNotes").addEventListener("click",()=>{localStorage.setItem("zar_admin_private_notes",$("#adminPrivateNotes").value);$("#adminNotesStatus").textContent="Saved in this browser.";toast("Private notes saved locally.")});
+$("#clearAdminNotes").addEventListener("click",()=>{if(!confirm("Clear your local admin notes?"))return;$("#adminPrivateNotes").value="";localStorage.removeItem("zar_admin_private_notes");$("#adminNotesStatus").textContent="Cleared.";});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){e.preventDefault();$("#toolTableSearch").focus()}if(e.key==="Escape"&&document.activeElement===$("#toolTableSearch")){$("#toolTableSearch").value="";$("#toolTableSearch").dispatchEvent(new Event("input"))}if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="r"){e.preventDefault();$("#toolRefreshAll").click()}});
+$("#toolTableSearch").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();const view=$$(".view").find(v=>v.classList.contains("active"));const rows=view?[...view.querySelectorAll("tbody tr")]:[];let shown=0;rows.forEach(row=>{const match=!q||row.textContent.toLowerCase().includes(q);row.hidden=!match;if(match)shown++;});$("#toolSearchCount").textContent=q?(shown+" of "+rows.length+" table rows shown"):"Search filters visible table rows.";});
+
+
+function zarActivity(message){const key="zar_admin_activity_log";let items=[];try{items=JSON.parse(localStorage.getItem(key)||"[]")}catch{}items.unshift({at:new Date().toISOString(),message:String(message).slice(0,160)});items=items.slice(0,30);localStorage.setItem(key,JSON.stringify(items));renderZarActivity();}
+function renderZarActivity(){const el=$("#adminActivityLog");if(!el)return;let items=[];try{items=JSON.parse(localStorage.getItem("zar_admin_activity_log")||"[]")}catch{}el.innerHTML=items.length?items.map(item=>'<div class="admin-activity-item"><time>'+escapeHtml(new Date(item.at).toLocaleString())+'</time><span>'+escapeHtml(item.message)+'</span></div>').join(""):'<p class="muted small">No local activity yet.</p>';}
+function downloadJson(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=name;link.click();URL.revokeObjectURL(url);toast("Backup exported.");}
+async function collectAdminBackup(){const result={exported_at:new Date().toISOString(),notice:"Contains admin records returned by current APIs. Keep this file private.",stats:null,settings:null,game_status:null,registrations:[],preorder_codes:[],giveaway_codes:[],orders:[]};const tasks=await Promise.allSettled([api("/api/admin/stats"),api("/api/admin/settings"),api("/api/admin/game-status"),api("/api/admin/registrations"),api("/api/admin/codes?type=preorder"),api("/api/admin/codes?type=giveaway"),api("/api/admin/orders")]);const keys=["stats","settings","game_status","registrations","preorder_codes","giveaway_codes","orders"];tasks.forEach((task,i)=>{if(task.status==="fulfilled"){const d=task.value;result[keys[i]]=i===3?(d.registrations||[]):i===4||i===5?(d.codes||[]):i===6?(d.orders||[]):d}else result[keys[i]]={error:"Unavailable from current API"};});return result;}
+$("#toggleAdminPassword")?.addEventListener("click",()=>{const input=$("#password");const reveal=input.type==="password";input.type=reveal?"text":"password";$("#toggleAdminPassword").textContent=reveal?"HIDE PASSWORD":"SHOW PASSWORD";});
+$("#toolBackupJson")?.addEventListener("click",async()=>{try{const data=await collectAdminBackup();downloadJson("the-zar-admin-backup-"+new Date().toISOString().slice(0,10)+".json",data);zarActivity("Exported admin JSON backup");}catch(e){toast(e.message)}});
+$("#toolCopyBackup")?.addEventListener("click",async()=>{try{const data=await collectAdminBackup();await navigator.clipboard.writeText(JSON.stringify(data,null,2));toast("Backup JSON copied. Keep it private.");zarActivity("Copied admin JSON backup to clipboard");}catch(e){toast("Could not copy backup JSON.")}});
+$("#toolCopyCurrentTable")?.addEventListener("click",async()=>{const view=$$(".view").find(v=>v.classList.contains("active"));const table=view?.querySelector("table");if(!table)return toast("No visible table to copy in this view.");const text=[...table.querySelectorAll("tr")].map(row=>[...row.querySelectorAll("th,td")].map(cell=>cell.innerText.trim().replace(/\s+/g," ")).join("\t")).join("\n");try{await navigator.clipboard.writeText(text);toast("Visible table copied.");zarActivity("Copied visible "+($("#pageTitle").textContent||"")+" table");}catch{toast("Clipboard access failed.")}});
+$("#toolClearActivity")?.addEventListener("click",()=>{if(!confirm("Clear the local activity log on this browser?"))return;localStorage.removeItem("zar_admin_activity_log");renderZarActivity();toast("Local activity log cleared.");});
+$("#toolCheckSession")?.addEventListener("click",async()=>{const out=$("#adminSessionState");out.textContent="Checking…";try{await api("/api/admin/me");out.textContent="Server confirms the admin session is valid.";zarActivity("Checked admin session");}catch(e){out.textContent="Session check failed: "+e.message;}});
+$("#toolOpenPalette")?.addEventListener("click",openZarPalette);
+function openZarPalette(){let overlay=$("#zarPaletteOverlay");if(!overlay){overlay=document.createElement("div");overlay.id="zarPaletteOverlay";overlay.className="zar-palette-overlay";overlay.innerHTML='<div class="zar-palette" role="dialog" aria-modal="true" aria-label="Command palette"><div class="eyebrow">COMMAND PALETTE</div><input id="zarPaletteSearch" placeholder="Search admin sections… (Esc to close)" autocomplete="off"><div class="muted">Use this to jump between admin pages.</div><div id="zarPaletteItems"></div></div>';overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.appendChild(overlay);const inp=$("#zarPaletteSearch");inp.addEventListener("input",renderZarPaletteItems);inp.addEventListener("keydown",e=>{if(e.key==="Escape")overlay.remove();if(e.key==="Enter")$("#zarPaletteItems button")?.click()});}renderZarPaletteItems();$("#zarPaletteSearch").focus();}
+function renderZarPaletteItems(){const q=($("#zarPaletteSearch")?.value||"").toLowerCase();const views=[["dashboard","Dashboard"],["codes","Pre-order codes"],["giveaways","Giveaway codes"],["orders","Orders"],["game","Game integration"],["launch","Launch date"],["registrations","Registrations"]].filter(v=>v[1].toLowerCase().includes(q));$("#zarPaletteItems").innerHTML=views.map(v=>'<button class="btn" data-palette-view="'+v[0]+'">'+v[1]+' ↗</button>').join("")||'<p class="muted">No matching admin section.</p>';$$("[data-palette-view]").forEach(btn=>btn.addEventListener("click",()=>{$("#zarPaletteOverlay")?.remove();showView(btn.dataset.paletteView);zarActivity("Opened "+btn.textContent.replace(" ↗","")+" using command palette")}));}
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();if(!$("#app").classList.contains("hidden"))openZarPalette()}});
+renderZarActivity();
+
+$("#toolLaunchChecklist")?.addEventListener("click",()=>{const checklist=["THE ZAR — LAUNCH CHECKLIST","Generated: "+new Date().toLocaleString(),"","WEBSITE","[ ] Confirm latest homepage is visible on the live Cloudflare URL","[ ] Confirm launch date is intentionally set or left undecided","[ ] Submit a test registration with an email you control","[ ] Check that duplicate registration does not create duplicate records","[ ] Verify admin login and logout","[ ] Export a private admin JSON backup","[ ] Review pending orders manually; do not treat an order as paid without payment verification","[ ] Confirm access codes have correct expiry and usage limits","","ROBLOX / GAME","[ ] Confirm the correct Roblox experience is published","[ ] Set GAME_API_KEY as a Worker secret; never expose it in client code","[ ] Test server-to-server integration from a trusted server","[ ] Confirm game access rules are enforced by the game server, not just the website","","RELEASE","[ ] Test desktop and mobile layouts","[ ] Check registration and launch links","[ ] Announce only confirmed release details","[ ] Keep a rollback/backup copy"].join("\r\n");const url=URL.createObjectURL(new Blob([checklist],{type:"text/plain;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="the-zar-launch-checklist.txt";link.click();URL.revokeObjectURL(url);toast("Launch checklist downloaded.");zarActivity("Downloaded launch checklist")});$("#toolCopySignupLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(location.origin+"/#register");toast("Pre-registration link copied.");zarActivity("Copied pre-registration link")}catch{toast("Clipboard access failed.")}});$("#toolOpenPublicSite")?.addEventListener("click",()=>window.open(location.origin,"_blank","noopener"));$("#toolExportSummary")?.addEventListener("click",async()=>{try{const [stats,settings,game]=await Promise.all([api("/api/admin/stats"),api("/api/admin/settings"),api("/api/admin/game-status")]);downloadJson("the-zar-dashboard-summary-"+new Date().toISOString().slice(0,10)+".json",{exported_at:new Date().toISOString(),stats,settings,game_status:game});zarActivity("Exported dashboard summary")}catch(e){toast(e.message)}});$("#toolClearTableSearch")?.addEventListener("click",()=>{const input=$("#toolTableSearch");if(input){input.value="";input.dispatchEvent(new Event("input"));toast("Table search cleared.")}else toast("Open the dashboard toolkit to use table search.")});
+(async function init() {
+  try {
+    await api("/api/admin/me");
+    showApp();
+    showView("dashboard");
+  } catch {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>

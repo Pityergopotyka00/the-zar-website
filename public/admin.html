@@ -1075,7 +1075,7 @@ function csvDownload(filename, rows) {
   const quote = v => {
     // Prevent spreadsheet formula execution when exported user input is opened.
     const raw = String(v ?? "");
-    const safe = /^[\\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
+    const safe = raw.trimStart().match(/^[=+@-]/) ? "'" + raw : raw;
     return '"' + safe.replace(/"/g,'""') + '"';
   };
   const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");

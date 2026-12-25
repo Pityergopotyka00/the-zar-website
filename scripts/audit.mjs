@@ -11,7 +11,7 @@ const server = read('roblox/TheZARCodeRedeem.server.lua');
 const client = read('roblox/TheZARAccess.client.lua');
 
 for (const [name, html] of [['admin', admin], ['homepage', home]]) {
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)];
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
   assert(scripts.length > 0, name + ' must contain inline JavaScript');
   scripts.forEach(([, source], i) => new Script(source, { filename: name + '-inline-' + i + '.js' }));
 }

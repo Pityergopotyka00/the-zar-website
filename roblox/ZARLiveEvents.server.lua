@@ -45,6 +45,21 @@ local function runEvent(event)
         duration = math.min(duration, math.max(0, (expiry.UnixTimestampMillis - DateTime.now().UnixTimestampMillis)/1000))
     end
     if duration <= 0 then return end
+    local modeNumber = tostring(typeName or ""):match("^mode_(%d%d)$")
+    if modeNumber then
+        local id = tonumber(modeNumber)
+        if not id or id < 1 or id > 20 then return end
+        -- Only server-side code may fire this BindableEvent.
+        local command = game:GetService("ServerScriptService"):FindFirstChild("ZAR_WebModeCommand")
+        if not command or not command:IsA("BindableEvent") then
+            warn("ZAR Live Events: install the ZAR 20-mode EventServer in ServerScriptService.")
+            return
+        end
+        command:Fire(id, math.clamp(math.floor(duration), 5, 900))
+        announce("EVENT: MODE " .. tostring(id) .. " STARTED!", 4)
+        return
+    end
+
     duration = math.clamp(duration, 1, 120)
 
     if typeName == "announcement" then

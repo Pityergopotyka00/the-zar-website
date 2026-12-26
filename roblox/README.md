@@ -18,7 +18,7 @@ The website admin already supports **OPEN / CLOSED / CODE** under Game Integrati
 
 ## Important limits
 - A live server checks for changes every 20 seconds, not instantly.
-- Existing authorized players remain authorized when switching Open → Code during the same server session.
+- Switching Open → Code holds players without a redeemed code or saved account claim; players who already redeemed a code in this server session remain authorized.
 - The script sets `Players.CharacterAutoLoads = false` and controls character spawning. Coordinate with other scripts that call `LoadCharacter()` or handle spawning.
 - For game-specific rewards, implement server-side item grants separately; this script handles **entry authorization**, not item rewards.
 - A code can be consumed before a Roblox DataStore save fails. In that case the player enters for this session, but permanent access might need manual recovery.

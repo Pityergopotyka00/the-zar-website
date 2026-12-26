@@ -86,10 +86,10 @@ block(31,48,220,2,"#747474");
 ctx.fillStyle="#b6aab0";ctx.font="bold 13px monospace";ctx.fillText("THE ZAR // PIXEL TRAINING",W-267,43);
 if(state==="paused"){block(0,0,W,H,"#0505057a")}}
 function loop(t){const dt=Math.min(.034,(t-last)/1000||0);last=t;tick(dt);draw();requestAnimationFrame(loop)}
-$("startButton").addEventListener("click",reset);
+$("startButton").addEventListener("click",()=>{if(state==="paused")togglePause();else reset()});
 function togglePause(){if(state==="playing"){state="paused";screen("PAUSED","Mission paused. Press P or RESUME to continue.","RESUME");$("pauseButton").textContent="RESUME"}else if(state==="paused"){state="playing";$("overlay").hidden=true;$("pauseButton").textContent="PAUSE"}}
 $("pauseButton").addEventListener("click",togglePause);
-$("startButton").addEventListener("click",()=>{if(state==="paused")togglePause()});
+
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(k))e.preventDefault();if(k==="p"){togglePause();return}keys.add(k)});
 window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur",()=>{keys.clear();touchDirs.clear();shooting=false;if(state==="playing")togglePause()});

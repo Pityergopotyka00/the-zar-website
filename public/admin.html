@@ -15,6 +15,7 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
 button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
+[hidden]{display:none!important}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#6d43ca28,transparent 48%)}
 .login-card{width:min(440px,100%);padding:clamp(25px,5vw,42px);background:linear-gradient(145deg,#151b2b,#0e1320);border:1px solid #36415d;border-radius:24px;box-shadow:0 30px 100px #0008,inset 0 1px #ffffff0d;position:relative;overflow:hidden}
 .login-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -313,6 +314,27 @@ body.admin-compact .tool-grid{gap:8px}
     </section>
 
     <section id="view-game" class="view">
+      <div class="card" style="border-color:#a84153;margin-bottom:16px">
+        <div class="section-head"><div><h2>⚡ LIVE ADMIN ABUSE / EVENT CONTROL</h2><p>Trigger server-controlled effects in currently running Roblox servers. The server checks approximately every four seconds.</p></div><span class="pill active">WEBSITE → ROBLOX</span></div>
+        <form id="zarLiveEventForm">
+          <div class="form-grid">
+            <label>EVENT
+              <select id="zarEventType" name="event_type">
+                <option value="disco">Disco lights</option>
+                <option value="low_gravity">Low gravity</option>
+                <option value="speed_boost">Speed boost</option>
+                <option value="announcement">Global announcement</option>
+              </select>
+            </label>
+            <label>DURATION (5–120 SECONDS)<input id="zarEventDuration" name="duration" type="number" min="5" max="120" value="30" required></label>
+            <label class="full" id="zarMessageRow" hidden>ANNOUNCEMENT TEXT (MAX 100 CHARACTERS)<input name="message" maxlength="100" placeholder="THE ZAR EVENT IS LIVE!"></label>
+          </div>
+          <div class="actions"><button type="submit" class="btn btn-red" id="zarTriggerEvent">⚡ TRIGGER EVENT IN ROBLOX</button><button type="button" class="btn" id="zarRefreshEvents">↻ Event history</button><span id="zarEventStatus" class="muted small" role="status"></span></div>
+        </form>
+        <p class="notice">Requires the <strong>ZARLiveEvents.server.lua</strong> Script in ServerScriptService and the <strong>ZARLiveEvents.client.lua</strong> LocalScript in StarterPlayerScripts. Roblox HTTP Requests must be enabled. Keep GAME_API_KEY server-side only. Event history confirms the command was queued, not that every server executed it.</p>
+        <div id="zarLiveEventsList" class="small muted">Loading event history…</div>
+      </div>
+
       <div class="two-col">
         <div class="card">
           <div class="section-head"><div><h2>Game integration</h2><p>Server-side code validation</p></div></div>
@@ -788,7 +810,7 @@ async function loadView(name) {
   if (name === "orders") await loadOrders();
   if (name === "launch") await loadLaunch();
   if (name === "registrations") await loadRegistrations();
-  if (name === "game") await loadGame();
+  if (name === "game") await Promise.all([loadGame(), zarLoadEvents()]);
 }
 
 async function loadDashboard() {
@@ -1070,6 +1092,41 @@ $("#robloxSettingsForm").addEventListener("submit", async e => {
   }
 });
 $("#refreshGame").addEventListener("click", () => loadGame().catch(e => toast(e.message)));
+
+// Live event controls use the existing admin session cookie and same-origin protection.
+const zarEventType = $("#zarEventType");
+zarEventType.addEventListener("change", () => {
+  $("#zarMessageRow").hidden = zarEventType.value !== "announcement";
+});
+async function zarLoadEvents() {
+  const data = await api("/api/admin/live-events");
+  const list = data.events || [];
+  const target = $("#zarLiveEventsList");
+  target.innerHTML = list.length
+    ? '<div class="table-wrap"><table><thead><tr><th>EVENT</th><th>DURATION</th><th>QUEUED AT</th></tr></thead><tbody>'
+      + list.map(e => '<tr><td>' + escapeHtml(e.event_type) + (e.message ? " — " + escapeHtml(e.message) : "") + '</td><td>' + Number(e.duration) + 's</td><td>' + dateText(e.created_at) + '</td></tr>').join("")
+      + '</tbody></table></div>'
+    : '<p class="muted small">No live events triggered yet.</p>';
+}
+$("#zarRefreshEvents").addEventListener("click", () => zarLoadEvents().catch(e => toast(e.message)));
+$("#zarLiveEventForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = $("#zarTriggerEvent"), status = $("#zarEventStatus");
+  const form = Object.fromEntries(new FormData(e.currentTarget).entries());
+  if (!confirm("Trigger " + form.event_type.replaceAll("_", " ") + " in your live Roblox servers?")) return;
+  button.disabled = true;
+  status.textContent = "Queueing event…";
+  try {
+    await api("/api/admin/live-events", { method:"POST", body:JSON.stringify(form) });
+    status.textContent = "Event queued. Roblox servers will fetch it shortly.";
+    toast("Live event queued.");
+    await zarLoadEvents();
+  } catch (error) {
+    status.textContent = error.message;
+    toast(error.message);
+  } finally { button.disabled = false; }
+});
+
 
 
 function csvDownload(filename, rows) {

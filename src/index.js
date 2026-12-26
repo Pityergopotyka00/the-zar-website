@@ -100,6 +100,17 @@ async function ensureTables(env) {
   `).run();
 
   await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS zar_live_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_type TEXT NOT NULL CHECK (event_type IN ('disco','low_gravity','speed_boost','announcement')),
+      message TEXT NOT NULL DEFAULT '',
+      duration INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    )
+  `).run();
+
+  await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS site_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       launch_at TEXT,
@@ -257,6 +268,27 @@ export default {
         });
       } catch {
         return json({ message: "Game settings unavailable." }, 503);
+      }
+    }
+
+    // The Roblox server polls the event stream with its secret; clients never receive the key.
+    if (path === "/api/game/events") {
+      if (method !== "GET") return json({ message: "Method not allowed." }, 405);
+      if (!env.GAME_API_KEY) return json({ message: "Game integration is not configured." }, 503);
+      if (request.headers.get("Authorization") !== `Bearer ${env.GAME_API_KEY}`) return json({ message: "Unauthorized." }, 401);
+      const after = Number(url.searchParams.get("after") || 0);
+      if (!Number.isSafeInteger(after) || after < 0) return json({ message: "Invalid event cursor." }, 400);
+      try {
+        await ensureTables(env);
+        const now = new Date().toISOString();
+        const result = await env.DB.prepare(`
+          SELECT id, event_type, message, duration, created_at, expires_at
+          FROM zar_live_events WHERE id > ? AND expires_at > ?
+          ORDER BY id ASC LIMIT 50
+        `).bind(after, now).all();
+        return json({ ok: true, events: result.results ?? [] });
+      } catch {
+        return json({ message: "Live events unavailable." }, 503);
       }
     }
 
@@ -606,6 +638,38 @@ export default {
           WHERE id = 1
         `).bind(placeId, universeId, accessMode, rememberMode).run();
         return json({ ok: true, place_id: placeId, universe_id: universeId, access_mode: accessMode, remember_mode: rememberMode });
+      }
+
+      if (path === "/api/admin/live-events" && method === "GET") {
+        const rows = await env.DB.prepare(`
+          SELECT id, event_type, message, duration, created_at, expires_at
+          FROM zar_live_events ORDER BY id DESC LIMIT 20
+        `).all();
+        return json({ events: rows.results ?? [], configured: Boolean(env.GAME_API_KEY) });
+      }
+
+      if (path === "/api/admin/live-events" && method === "POST") {
+        let data;
+        try { data = await readJson(request, 2048); }
+        catch (e) { return json({ message: e.message || "Invalid request." }, 400); }
+        const allowed = ["disco", "low_gravity", "speed_boost", "announcement"];
+        const type = cleanText(data.event_type, 40);
+        if (!allowed.includes(type)) return json({ message: "Choose an allowed admin event." }, 400);
+        const duration = Number(data.duration ?? 30);
+        if (!Number.isInteger(duration) || duration < 5 || duration > 120) {
+          return json({ message: "Duration must be between 5 and 120 seconds." }, 400);
+        }
+        const message = cleanText(data.message, 100);
+        if (type === "announcement" && !message) return json({ message: "Enter an announcement." }, 400);
+        if (!env.GAME_API_KEY) return json({ message: "Configure GAME_API_KEY before starting live events." }, 503);
+        const now = Date.now();
+        const createdAt = new Date(now).toISOString();
+        const expiresAt = new Date(now + duration * 1000).toISOString();
+        const result = await env.DB.prepare(`
+          INSERT INTO zar_live_events (event_type, message, duration, created_at, expires_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).bind(type, type === "announcement" ? message : "", duration, createdAt, expiresAt).run();
+        return json({ ok: true, event_id: result.meta?.last_row_id ?? null, event_type: type, expires_at: expiresAt });
       }
 
       if (path === "/api/admin/game-status" && method === "GET") {

@@ -324,14 +324,34 @@ body.admin-compact .tool-grid{gap:8px}
                 <option value="low_gravity">Low gravity</option>
                 <option value="speed_boost">Speed boost</option>
                 <option value="announcement">Global announcement</option>
+                <option value="mode_01">01 — Gun Game Roulette</option>
+                <option value="mode_02">02 — Floor is Lava</option>
+                <option value="mode_03">03 — Glass Cannon</option>
+                <option value="mode_04">04 — Juggernaut Heist</option>
+                <option value="mode_05">05 — Blackout Protocol</option>
+                <option value="mode_06">06 — One in the Chamber</option>
+                <option value="mode_07">07 — Low-G / Moonwalk</option>
+                <option value="mode_08">08 — Community Milestone</option>
+                <option value="mode_09">09 — Bounty Weekend</option>
+                <option value="mode_10">10 — Scavenger Drop</option>
+                <option value="mode_11">11 — Ricochet Only</option>
+                <option value="mode_12">12 — Hot Potato Loadouts</option>
+                <option value="mode_13">13 — Prop Hunt</option>
+                <option value="mode_14">14 — Fog of War</option>
+                <option value="mode_15">15 — Double-Edged Damage</option>
+                <option value="mode_16">16 — Hardcore No HUD</option>
+                <option value="mode_17">17 — Moving Zone</option>
+                <option value="mode_18">18 — Extraction Rush</option>
+                <option value="mode_19">19 — Reverse Gun Game</option>
+                <option value="mode_20">20 — Vampire Rounds</option>
               </select>
             </label>
-            <label>DURATION (5–120 SECONDS)<input id="zarEventDuration" name="duration" type="number" min="5" max="120" value="30" required></label>
+            <label>DURATION (5–900 SECONDS FOR FPS MODES)<input id="zarEventDuration" name="duration" type="number" min="5" max="120" value="30" required></label>
             <label class="full" id="zarMessageRow" hidden>ANNOUNCEMENT TEXT (MAX 100 CHARACTERS)<input name="message" maxlength="100" placeholder="THE ZAR EVENT IS LIVE!"></label>
           </div>
           <div class="actions"><button type="submit" class="btn btn-red" id="zarTriggerEvent">⚡ TRIGGER EVENT IN ROBLOX</button><button type="button" class="btn" id="zarRefreshEvents">↻ Event history</button><span id="zarEventStatus" class="muted small" role="status"></span></div>
         </form>
-        <p class="notice">Requires the <strong>ZARLiveEvents.server.lua</strong> Script in ServerScriptService and the <strong>ZARLiveEvents.client.lua</strong> LocalScript in StarterPlayerScripts. Roblox HTTP Requests must be enabled. Keep GAME_API_KEY server-side only. Event history confirms the command was queued, not that every server executed it.</p>
+        <p class="notice">Requires the <strong>ZARLiveEvents.server.lua</strong> Script in ServerScriptService and the <strong>ZARLiveEvents.client.lua</strong> LocalScript in StarterPlayerScripts. Roblox HTTP Requests must be enabled. Keep GAME_API_KEY server-side only. Event history confirms the command was queued, not that every server executed it. FPS modes 01–20 require the separate ZAR 20-mode EventServer and website bridge integration installed in Roblox Studio.</p>
         <div id="zarLiveEventsList" class="small muted">Loading event history…</div>
       </div>
 
@@ -1097,6 +1117,9 @@ $("#refreshGame").addEventListener("click", () => loadGame().catch(e => toast(e.
 const zarEventType = $("#zarEventType");
 zarEventType.addEventListener("change", () => {
   $("#zarMessageRow").hidden = zarEventType.value !== "announcement";
+  const isMode = /^mode_[0-9]{2}$/.test(zarEventType.value);
+  $("#zarEventDuration").max = isMode ? "900" : "120";
+  $("#zarEventDuration").value = isMode ? "180" : "30";
 });
 async function zarLoadEvents() {
   const data = await api("/api/admin/live-events");

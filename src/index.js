@@ -652,12 +652,14 @@ export default {
         let data;
         try { data = await readJson(request, 2048); }
         catch (e) { return json({ message: e.message || "Invalid request." }, 400); }
-        const allowed = ["disco", "low_gravity", "speed_boost", "announcement"];
+        const allowed = ["disco", "low_gravity", "speed_boost", "announcement", ...Array.from({ length: 20 }, (_, i) => "mode_" + String(i + 1).padStart(2, "0"))];
         const type = cleanText(data.event_type, 40);
         if (!allowed.includes(type)) return json({ message: "Choose an allowed admin event." }, 400);
-        const duration = Number(data.duration ?? 30);
-        if (!Number.isInteger(duration) || duration < 5 || duration > 120) {
-          return json({ message: "Duration must be between 5 and 120 seconds." }, 400);
+        const modeEvent = /^mode_(0[1-9]|1[0-9]|20)$/.test(type);
+        const duration = Number(data.duration ?? (modeEvent ? 180 : 30));
+        const maxDuration = modeEvent ? 900 : 120;
+        if (!Number.isInteger(duration) || duration < 5 || duration > maxDuration) {
+          return json({ message: "Duration must be between 5 and " + maxDuration + " seconds." }, 400);
         }
         const message = cleanText(data.message, 100);
         if (type === "announcement" && !message) return json({ message: "Enter an announcement." }, 400);

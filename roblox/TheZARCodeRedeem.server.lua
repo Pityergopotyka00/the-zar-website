@@ -5,14 +5,16 @@ local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local API_BASE = "https://the-zar-website.klucsik-marton2.workers.dev"
+local API_BASE = "https://the-zar-website.pityergopotyka.workers.dev"
 local API_KEY = "PASTE_THE_SAME_GAME_API_KEY_HERE"
 local CONFIG_INTERVAL = 20
 local claims = DataStoreService:GetDataStore("ZAR_AccessClaims_v1")
 local mode = "closed" -- Fail closed until valid configuration is fetched.
+local configured = false
 local rememberMode = "session"
 local sessionAuthorized = {}
 local busy = {}
+local lastAttempt = {}
 Players.CharacterAutoLoads = false
 
 local remote = ReplicatedStorage:FindFirstChild("ZAR_Access") or Instance.new("RemoteFunction")
@@ -56,7 +58,9 @@ end
 
 local function apply(player)
     if player.Parent ~= Players then return end
-    if mode == "closed" then
+    if not configured then
+        hold(player)
+    elseif mode == "closed" then
         player:Kick("THE ZAR is currently closed.")
     elseif mode == "open" or isAuthorized(player) then
         admit(player)
@@ -83,21 +87,26 @@ end)
 Players.PlayerRemoving:Connect(function(player)
     sessionAuthorized[player.UserId] = nil
     busy[player.UserId] = nil
+    lastAttempt[player.UserId] = nil
 end)
 
 remote.OnServerInvoke = function(player, action, code)
     if action == "status" then
-        return {ok = true, mode = mode, authorized = mode == "open" or isAuthorized(player)}
+        return {ok = configured, mode = mode, authorized = mode == "open" or isAuthorized(player)}
     end
     if action ~= "redeem" or mode ~= "code" then
         return {ok = false, message = "Code redemption is not currently available."}
     end
     if isAuthorized(player) then return {ok = true, message = "Already authorized."} end
     if busy[player.UserId] then return {ok = false, message = "Please wait."} end
+    if os.clock() - (lastAttempt[player.UserId] or -100) < 3 then
+        return {ok = false, message = "Please wait a moment before trying again."}
+    end
     if type(code) ~= "string" then return {ok = false, message = "Enter a code."} end
     code = code:match("^%s*(.-)%s*$")
     if #code < 1 or #code > 40 then return {ok = false, message = "Invalid code."} end
     busy[player.UserId] = true
+    lastAttempt[player.UserId] = os.clock()
     local result, err = request("/api/game/redeem", "POST", {code = code})
     if not result or result.ok ~= true then
         busy[player.UserId] = nil
@@ -109,6 +118,10 @@ remote.OnServerInvoke = function(player, action, code)
             -- Do not deny a successfully consumed code if persistence temporarily fails.
             warn("THE ZAR: code consumed but permanent claim save failed for " .. player.UserId)
         end
+    end
+    if player.Parent ~= Players then
+        busy[player.UserId] = nil
+        return {ok = false, message = "Player left the server."}
     end
     sessionAuthorized[player.UserId] = true
     busy[player.UserId] = nil
@@ -123,10 +136,18 @@ local function refreshConfig()
         return
     end
     local oldMode = mode
+    local oldRememberMode = rememberMode
+    local wasConfigured = configured
     mode = data.access_mode
     rememberMode = data.remember_mode == "account" and "account" or "session"
-    if oldMode ~= mode then
-        for _, player in ipairs(Players:GetPlayers()) do apply(player) end
+    configured = true
+    if not wasConfigured or oldMode ~= mode or oldRememberMode ~= rememberMode then
+        for _, player in ipairs(Players:GetPlayers()) do
+            task.spawn(function()
+                loadClaim(player)
+                apply(player)
+            end)
+        end
     end
 end
 

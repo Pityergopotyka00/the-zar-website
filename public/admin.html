@@ -1117,7 +1117,7 @@ $("#refreshGame").addEventListener("click", () => loadGame().catch(e => toast(e.
 const zarEventType = $("#zarEventType");
 zarEventType.addEventListener("change", () => {
   $("#zarMessageRow").hidden = zarEventType.value !== "announcement";
-  const isMode = /^mode_\\d{2}$/.test(zarEventType.value);
+  const isMode = /^mode_[0-9]{2}$/.test(zarEventType.value);
   $("#zarEventDuration").max = isMode ? "900" : "120";
   $("#zarEventDuration").value = isMode ? "180" : "30";
 });

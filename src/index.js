@@ -91,6 +91,15 @@ async function readJson(request, limit = 4096) {
 
 async function ensureTables(env) {
   await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS registrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      consent INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS site_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       launch_at TEXT,
@@ -203,6 +212,7 @@ export default {
       if (!env.DB) return json({ message: "Registration unavailable." }, 503);
 
       try {
+        await ensureTables(env);
         await env.DB.prepare(`
           INSERT INTO registrations (email, consent)
           VALUES (?, 1) ON CONFLICT(email) DO NOTHING

@@ -1,105 +1,163 @@
--- THE ZAR — server-side access-code redemption template
--- Place this Script in ServerScriptService.
--- IMPORTANT:
--- 1. Replace API_KEY below with the SAME value you saved as Cloudflare's GAME_API_KEY.
--- 2. Never put the key in a LocalScript, ReplicatedStorage, a GUI, or any client-visible object.
--- 3. This validates codes and returns the reward label. Your game must decide what the reward grants.
--- 4. This does not automatically block players from joining the experience.
-
-local HttpService = game:GetService("HttpService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- THE ZAR access gate. ServerScriptService only.
+-- Configure the same GAME_API_KEY as your Cloudflare Worker secret.
+-- Keep this key in a server Script; never put it in a LocalScript or GUI.
 local Players = game:GetService("Players")
-
-local API_URL = "https://the-zar-website.klucsik-marton2.workers.dev/api/game/redeem"
+local HttpService = game:GetService("HttpService")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local API_BASE = "https://the-zar-website.pityergopotyka.workers.dev"
 local API_KEY = "PASTE_THE_SAME_GAME_API_KEY_HERE"
+local CONFIG_INTERVAL = 20
+local claims = DataStoreService:GetDataStore("ZAR_AccessClaims_v1")
+local mode = "closed" -- Fail closed until valid configuration is fetched.
+local configured = false
+local rememberMode = "session"
+local sessionAuthorized = {}
+local busy = {}
+local lastAttempt = {}
+Players.CharacterAutoLoads = false
 
-local remote = ReplicatedStorage:FindFirstChild("ZAR_RedeemCode")
-if not remote then
-    remote = Instance.new("RemoteFunction")
-    remote.Name = "ZAR_RedeemCode"
-    remote.Parent = ReplicatedStorage
-end
+local remote = ReplicatedStorage:FindFirstChild("ZAR_Access") or Instance.new("RemoteFunction")
+remote.Name = "ZAR_Access"
+remote.Parent = ReplicatedStorage
 
-local lastRequestAt = {}
-local claimedThisSession = {}
-
-local MIN_REQUEST_INTERVAL = 3
-
-Players.PlayerRemoving:Connect(function(player)
-    lastRequestAt[player.UserId] = nil
-    claimedThisSession[player.UserId] = nil
-end)
-
-remote.OnServerInvoke = function(player, submittedCode)
-    if type(submittedCode) ~= "string" then
-        return { ok = false, message = "Enter a valid code." }
-    end
-
-    local code = submittedCode:match("^%s*(.-)%s*$")
-    if #code < 1 or #code > 40 then
-        return { ok = false, message = "Enter a valid code." }
-    end
-
-    local now = os.clock()
-    local previous = lastRequestAt[player.UserId] or 0
-    if now - previous < MIN_REQUEST_INTERVAL then
-        return { ok = false, message = "Please wait a moment before trying again." }
-    end
-    lastRequestAt[player.UserId] = now
-
-    if claimedThisSession[player.UserId] then
-        return { ok = false, message = "A code has already been redeemed in this server session." }
-    end
-
+local function request(path, method, body)
     if API_KEY == "" or API_KEY == "PASTE_THE_SAME_GAME_API_KEY_HERE" then
-        warn("THE ZAR integration: set API_KEY in this ServerScript.")
-        return { ok = false, message = "Code redemption is temporarily unavailable." }
+        return nil, "Configure GAME_API_KEY in the server script."
     end
-
-    local requestBody = HttpService:JSONEncode({ code = code })
-    local success, response = pcall(function()
+    local ok, response = pcall(function()
         return HttpService:RequestAsync({
-            Url = API_URL,
-            Method = "POST",
-            Headers = {
-                ["Content-Type"] = "application/json",
-                ["Authorization"] = "Bearer " .. API_KEY,
-            },
-            Body = requestBody,
+            Url = API_BASE .. path, Method = method,
+            Headers = {["Authorization"] = "Bearer " .. API_KEY, ["Content-Type"] = "application/json"},
+            Body = body and HttpService:JSONEncode(body) or nil,
         })
     end)
-
-    if not success then
-        warn("THE ZAR code API request failed:", response)
-        return { ok = false, message = "Could not contact The ZAR servers. Try again later." }
+    if not ok or not response.Success then
+        return nil, "The access service is unavailable."
     end
-
-    local data
-    local decoded, result = pcall(function()
-        return HttpService:JSONDecode(response.Body)
-    end)
-    if decoded then
-        data = result
-    else
-        data = {}
-    end
-
-    if not response.Success or data.ok ~= true then
-        return {
-            ok = false,
-            message = type(data.message) == "string" and data.message
-                or "That code could not be redeemed.",
-        }
-    end
-
-    claimedThisSession[player.UserId] = true
-
-    -- TODO: Add your trusted server-side reward/access logic here.
-    -- Do not grant valuable rewards from a LocalScript.
-    return {
-        ok = true,
-        type = tostring(data.type or ""),
-        reward = tostring(data.reward or "Access approved"),
-        message = "Code accepted.",
-    }
+    local decoded, data = pcall(function() return HttpService:JSONDecode(response.Body) end)
+    if not decoded or type(data) ~= "table" then return nil, "Invalid access service response." end
+    return data
 end
+
+local function isAuthorized(player)
+    return sessionAuthorized[player.UserId] == true
+end
+
+local function admit(player)
+    if player.Parent ~= Players then return end
+    player:SetAttribute("ZAR_Authorized", true)
+    if not player.Character then player:LoadCharacter() end
+end
+
+local function hold(player)
+    if player.Parent ~= Players then return end
+    player:SetAttribute("ZAR_Authorized", false)
+    if player.Character then player.Character:Destroy() end
+end
+
+local function apply(player)
+    if player.Parent ~= Players then return end
+    if not configured then
+        hold(player)
+    elseif mode == "closed" then
+        player:Kick("THE ZAR is currently closed.")
+    elseif mode == "open" or isAuthorized(player) then
+        admit(player)
+    else
+        hold(player)
+    end
+end
+
+local function loadClaim(player)
+    if rememberMode ~= "account" then return end
+    local ok, saved = pcall(function() return claims:GetAsync(tostring(player.UserId)) end)
+    if ok and saved == true then
+        sessionAuthorized[player.UserId] = true
+    elseif not ok then
+        warn("THE ZAR: DataStore claim lookup failed for " .. player.UserId)
+    end
+end
+
+Players.PlayerAdded:Connect(function(player)
+    player:SetAttribute("ZAR_Authorized", false)
+    loadClaim(player)
+    apply(player)
+end)
+Players.PlayerRemoving:Connect(function(player)
+    sessionAuthorized[player.UserId] = nil
+    busy[player.UserId] = nil
+    lastAttempt[player.UserId] = nil
+end)
+
+remote.OnServerInvoke = function(player, action, code)
+    if action == "status" then
+        return {ok = configured, mode = mode, authorized = mode == "open" or isAuthorized(player)}
+    end
+    if action ~= "redeem" or mode ~= "code" then
+        return {ok = false, message = "Code redemption is not currently available."}
+    end
+    if isAuthorized(player) then return {ok = true, message = "Already authorized."} end
+    if busy[player.UserId] then return {ok = false, message = "Please wait."} end
+    if os.clock() - (lastAttempt[player.UserId] or -100) < 3 then
+        return {ok = false, message = "Please wait a moment before trying again."}
+    end
+    if type(code) ~= "string" then return {ok = false, message = "Enter a code."} end
+    code = code:match("^%s*(.-)%s*$")
+    if #code < 1 or #code > 40 then return {ok = false, message = "Invalid code."} end
+    busy[player.UserId] = true
+    lastAttempt[player.UserId] = os.clock()
+    local result, err = request("/api/game/redeem", "POST", {code = code})
+    if not result or result.ok ~= true then
+        busy[player.UserId] = nil
+        return {ok = false, message = result and result.message or err or "Code rejected."}
+    end
+    if rememberMode == "account" then
+        local ok = pcall(function() claims:SetAsync(tostring(player.UserId), true) end)
+        if not ok then
+            -- Do not deny a successfully consumed code if persistence temporarily fails.
+            warn("THE ZAR: code consumed but permanent claim save failed for " .. player.UserId)
+        end
+    end
+    if player.Parent ~= Players then
+        busy[player.UserId] = nil
+        return {ok = false, message = "Player left the server."}
+    end
+    sessionAuthorized[player.UserId] = true
+    busy[player.UserId] = nil
+    apply(player)
+    return {ok = true, message = "Access granted.", reward = result.reward}
+end
+
+local function refreshConfig()
+    local data, err = request("/api/game/config", "GET")
+    if not data or not ({open=true, closed=true, code=true})[data.access_mode] then
+        warn("THE ZAR: access config refresh failed: " .. tostring(err))
+        return
+    end
+    local oldMode = mode
+    local oldRememberMode = rememberMode
+    local wasConfigured = configured
+    mode = data.access_mode
+    rememberMode = data.remember_mode == "account" and "account" or "session"
+    configured = true
+    if not wasConfigured or oldMode ~= mode or oldRememberMode ~= rememberMode then
+        for _, player in ipairs(Players:GetPlayers()) do
+            task.spawn(function()
+                loadClaim(player)
+                apply(player)
+            end)
+        end
+    end
+end
+
+refreshConfig()
+for _, player in ipairs(Players:GetPlayers()) do
+    task.spawn(function() loadClaim(player); apply(player) end)
+end
+task.spawn(function()
+    while true do
+        task.wait(CONFIG_INTERVAL)
+        refreshConfig()
+    end
+end)

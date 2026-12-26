@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909"><title>THE ZAR | PIXEL ARENA</title>
+<style>
+:root{color-scheme:dark;--red:#ed252e;--text:#f4f4f4;--dim:#989898}
+*{box-sizing:border-box}body{margin:0;background:#080808;color:var(--text);font:500 15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px max(16px,calc((100vw - 1200px)/2));border-bottom:1px solid #252525;background:#101010}
+.logo{font-size:23px;font-weight:950;letter-spacing:2px;color:#fff;text-decoration:none}.logo b{color:var(--red)}
+.back{color:#ddd;text-decoration:none;border:1px solid #464646;padding:8px 12px;border-radius:4px;font-size:13px}
+main{width:min(1200px,100%);margin:auto;padding:20px 14px 40px}
+.eyebrow{color:var(--red);font-size:11px;font-weight:900;letter-spacing:3px}
+h1{font-size:clamp(35px,6vw,67px);line-height:1;margin:7px 0 8px;letter-spacing:-2px;font-weight:950}
+h1 span{color:var(--red)}p{color:var(--dim);margin:7px 0 17px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap}
+.hud{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.stat{background:#151515;border:1px solid #333;padding:7px 12px;min-width:105px;border-radius:4px}
+.stat small{display:block;color:#a6a6a6;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.stat strong{font:900 23px/1.3 ui-monospace,monospace}
+.gamewrap{position:relative;background:#050505;border:2px solid #4d1f24;box-shadow:0 12px 45px #000;max-width:100%;overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#050505d9;z-index:5;text-align:center;padding:14px}
+.overlay[hidden]{display:none}
+.dialog{background:#131313;border:1px solid #963037;border-top:4px solid var(--red);padding:24px;width:min(440px,100%);box-shadow:0 24px 70px #000b}
+.dialog h2{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:8px 0;font-weight:950}
+button{color:white;background:#202020;border:1px solid #666;padding:10px 16px;cursor:pointer;font:800 13px/1.4 system-ui;letter-spacing:.5px}
+button:hover,button:focus-visible{border-color:#ff6870;background:#353535}button.primary{background:#bc202a;border-color:#ff4d55}
+.controls{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:#bbb;font-size:12px}
+#touchControls{display:none;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;user-select:none;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,53px);grid-template-rows:repeat(3,45px);gap:3px}
+.pad button{padding:0;font-size:20px;touch-action:none}.pad button:nth-child(1){grid-column:2;grid-row:1}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:3;grid-row:2}.pad button:nth-child(4){grid-column:2;grid-row:3}
+#fireButton{width:93px;height:93px;border-radius:50%;background:#a51c27;border-color:#ff4d58;touch-action:none}
+@media (pointer:coarse){#touchControls{display:flex}}@media(max-width:600px){main{padding:15px 9px}.stat{min-width:0;flex:1;padding:5px 8px}.stat strong{font-size:17px}header{padding:10px}canvas{aspect-ratio:16/9}.controls{font-size:11px}}
+</style></head>
+<body><header><a class="logo" href="/">THE <b>ZAR</b></a><a class="back" href="/">← BACK TO WEBSITE</a></header>
+<main><div class="top"><div><div class="eyebrow">THE ZAR // ARCADE PROTOCOL</div><h1>PIXEL <span>ARENA.</span></h1><p>Survive waves of enemy robots in a neon-pixel arena. Free browser minigame — no account needed.</p></div><div class="eyebrow">SINGLE PLAYER // BOT MODE</div></div>
+<div class="hud" aria-live="polite"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>WAVE</small><strong id="wave">1</strong></div><div class="stat"><small>SHIELD</small><strong id="health">100</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div></div>
+<div class="gamewrap"><canvas id="arena" width="960" height="540" aria-label="Top-down pixel arcade arena where your operator battles robots" role="img"></canvas><div class="overlay" id="overlay"><div class="dialog"><div class="eyebrow">ZAR SYSTEM // TRAINING SIM</div><h2 id="overlayTitle">READY, OPERATOR?</h2><p id="overlayText">WASD / arrow keys to move. Aim with your mouse and click or hold SPACE to fire. On touchscreens, use the arrows and FIRE.</p><button class="primary" id="startButton">START MISSION</button></div></div></div>
+<div id="touchControls" aria-label="Touch controls"><div class="pad"><button data-dir="up" aria-label="Move up">▲</button><button data-dir="left" aria-label="Move left">◀</button><button data-dir="right" aria-label="Move right">▶</button><button data-dir="down" aria-label="Move down">▼</button></div><button id="fireButton" aria-label="Fire blaster">FIRE</button></div>
+<div class="controls"><span>PC: WASD / ARROWS · AIM: MOUSE · FIRE: CLICK / SPACE · PAUSE: P</span><button id="pauseButton" type="button" disabled>PAUSE</button><span>Pixel-art arcade robots · No multiplayer or purchases</span></div></main>
+<script>
+"use strict";
+const canvas=document.getElementById("arena"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+const W=canvas.width,H=canvas.height;
+const keys=new Set(),touchDirs=new Set();let shooting=false,mouse={x:W/2+60,y:H/2},state="menu",score=0,wave=1,hp=100,player={x:W/2,y:H/2,r:13,inv:0},bots=[],shots=[],particles=[],spawnLeft=0,spawnTimer=0,shotTimer=0,now=0,last=0;
+const walls=[{x:158,y:117,w:103,h:34},{x:699,y:117,w:103,h:34},{x:158,y:387,w:103,h:34},{x:699,y:387,w:103,h:34},{x:438,y:66,w:84,h:36},{x:438,y:438,w:84,h:36}];
+let best=0;try{best=Number(localStorage.getItem("zar_pixel_best")||0)||0}catch{}$("best").textContent=best;
+function rng(a,b){return a+Math.random()*(b-a)}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function collides(x,y,r){return x<r+25||y<r+25||x>W-r-25||y>H-r-25||walls.some(o=>x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h)}
+function move(entity,dx,dy){if(!collides(entity.x+dx,entity.y,entity.r))entity.x+=dx;if(!collides(entity.x,entity.y+dy,entity.r))entity.y+=dy}
+function spark(x,y,color,count=8){for(let i=0;i<count;i++)particles.push({x,y,vx:rng(-140,140),vy:rng(-140,140),life:rng(.13,.5),color})}
+function updateHud(){$("score").textContent=score;$("wave").textContent=wave;$("health").textContent=Math.max(0,Math.ceil(hp));$("best").textContent=best}
+function screen(title,text,button){$("overlayTitle").textContent=title;$("overlayText").textContent=text;$("startButton").textContent=button;$("overlay").hidden=false}
+function reset(){score=0;wave=1;hp=100;player={x:W/2,y:H/2,r:13,inv:0};bots=[];shots=[];particles=[];shotTimer=0;state="playing";$("overlay").hidden=true;$("pauseButton").disabled=false;$("pauseButton").textContent="PAUSE";nextWave();updateHud()}
+function nextWave(){spawnLeft=3+wave*2;spawnTimer=.25}
+function spawnBot(){let p=null;for(let i=0;i<60;i++){const edge=Math.floor(rng(0,4));const x=edge===0?37:edge===1?W-37:rng(40,W-40);const y=edge===2?37:edge===3?H-37:rng(40,H-40);if(!collides(x,y,13)&&Math.hypot(x-player.x,y-player.y)>185){p={x,y};break}}if(!p)return;const fast=wave>2&&Math.random()<.30;bots.push({...p,r:fast?9:13,hp:fast?1:2,spd:(fast?107:65)+wave*4,color:fast?"#ffc04d":"#ee454d",hit:0})}
+function fire(){if(shotTimer>0||state!=="playing")return;shotTimer=.16;let angle;
+if(shooting && !matchMedia("(pointer:coarse)").matches){angle=Math.atan2(mouse.y-player.y,mouse.x-player.x)}
+else if(bots.length){let target=bots.reduce((a,b)=>distance(a,player)<distance(b,player)?a:b);angle=Math.atan2(target.y-player.y,target.x-player.x)}
+else angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+shots.push({x:player.x+Math.cos(angle)*16,y:player.y+Math.sin(angle)*16,vx:Math.cos(angle)*560,vy:Math.sin(angle)*560,life:.85});spark(player.x+Math.cos(angle)*16,player.y+Math.sin(angle)*16,"#ffcc6d",2)}
+function lose(){state="gameover";$("pauseButton").disabled=true;if(score>best){best=score;try{localStorage.setItem("zar_pixel_best",String(best))}catch{}}updateHud();screen("MISSION ENDED","Score: "+score+" · You reached wave "+wave+". Try to beat your best!","TRY AGAIN")}
+function tick(dt){if(state!=="playing")return;now+=dt;player.inv=Math.max(0,player.inv-dt);shotTimer=Math.max(0,shotTimer-dt);
+let dx=Number(keys.has("d")||keys.has("arrowright")||touchDirs.has("right"))-Number(keys.has("a")||keys.has("arrowleft")||touchDirs.has("left"));
+let dy=Number(keys.has("s")||keys.has("arrowdown")||touchDirs.has("down"))-Number(keys.has("w")||keys.has("arrowup")||touchDirs.has("up"));
+if(dx||dy){let mag=Math.hypot(dx,dy);move(player,dx/mag*220*dt,dy/mag*220*dt)}
+if(shooting||keys.has(" ")||keys.has("enter"))fire();
+if(spawnLeft>0){spawnTimer-=dt;if(spawnTimer<=0){spawnBot();spawnLeft--;spawnTimer=Math.max(.18,.70-wave*.016)}}
+for(let i=bots.length-1;i>=0;i--){const b=bots[i],ang=Math.atan2(player.y-b.y,player.x-b.x);move(b,Math.cos(ang)*b.spd*dt,Math.sin(ang)*b.spd*dt);b.hit=Math.max(0,b.hit-dt);if(distance(b,player)<b.r+player.r+1&&player.inv===0){hp-=17;player.inv=.78;spark(player.x,player.y,"#fb3b48",12);updateHud();if(hp<=0){lose();return}}}
+for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(s.life<=0||collides(s.x,s.y,3)){shots.splice(i,1);continue}let hit=false;for(let j=bots.length-1;j>=0;j--){const b=bots[j];if(distance(s,b)<b.r+5){b.hp--;b.hit=.1;spark(b.x,b.y,"#ffbd75",5);if(b.hp<=0){bots.splice(j,1);score+=10;updateHud()}hit=true;break}}if(hit)shots.splice(i,1)}
+for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+if(!spawnLeft&&!bots.length){wave++;hp=Math.min(100,hp+12);nextWave();updateHud()}}
+function block(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function draw(){block(0,0,W,H,"#101015");for(let x=0;x<W;x+=32)for(let y=0;y<H;y+=32){block(x,y,1,1,"#353039")}
+for(let x=0;x<W;x+=64)block(x,0,1,H,"#1a1b22");for(let y=0;y<H;y+=64)block(0,y,W,1,"#1a1b22");
+ctx.strokeStyle="#ac2935";ctx.lineWidth=5;ctx.strokeRect(21,21,W-42,H-42);
+for(const o of walls){block(o.x+4,o.y+5,o.w,o.h,"#080809");block(o.x,o.y,o.w,o.h,"#373741");block(o.x+5,o.y+5,o.w-10,7,"#77737a");block(o.x+10,o.y+o.h-12,o.w-20,4,"#9d2835")}
+for(const s of shots){block(s.x-5,s.y-4,10,8,"#ffdc87");block(s.x-2,s.y-2,4,4,"#fff")}
+for(const b of bots){block(b.x-b.r,b.y-b.r,b.r*2,b.r*2,b.hit?"#fff":b.color);block(b.x-5,b.y-4,4,4,"#191919");block(b.x+3,b.y-4,4,4,"#191919");block(b.x-5,b.y+5,10,3,"#6e1d23")}
+if(player.inv===0||Math.floor(now*14)%2){block(player.x-14,player.y-14,28,28,"#d7e3e5");block(player.x-9,player.y-9,18,18,"#486579");block(player.x-7,player.y-5,14,5,"#5ce9ff");block(player.x-5,player.y+9,10,5,"#e33c49")}
+for(const p of particles)block(p.x,p.y,4,4,p.color);
+block(31,32,220,12,"#3d2226");block(31,32,220*hp/100,12,hp>32?"#ed3b48":"#ffad56");
+block(31,48,220,2,"#747474");
+ctx.fillStyle="#b6aab0";ctx.font="bold 13px monospace";ctx.fillText("THE ZAR // PIXEL TRAINING",W-267,43);
+if(state==="paused"){block(0,0,W,H,"#0505057a")}}
+function loop(t){const dt=Math.min(.034,(t-last)/1000||0);last=t;tick(dt);draw();requestAnimationFrame(loop)}
+$("startButton").addEventListener("click",reset);
+function togglePause(){if(state==="playing"){state="paused";screen("PAUSED","Mission paused. Press P or RESUME to continue.","RESUME");$("pauseButton").textContent="RESUME"}else if(state==="paused"){state="playing";$("overlay").hidden=true;$("pauseButton").textContent="PAUSE"}}
+$("pauseButton").addEventListener("click",togglePause);
+$("startButton").addEventListener("click",()=>{if(state==="paused")togglePause()});
+window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(k))e.preventDefault();if(k==="p"){togglePause();return}keys.add(k)});
+window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener("blur",()=>{keys.clear();touchDirs.clear();shooting=false;if(state==="playing")togglePause()});
+canvas.addEventListener("pointermove",e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height});
+canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;shooting=true;canvas.setPointerCapture?.(e.pointerId)});canvas.addEventListener("pointerup",()=>shooting=false);canvas.addEventListener("pointercancel",()=>shooting=false);
+document.querySelectorAll("[data-dir]").forEach(b=>{const dir=b.dataset.dir;b.addEventListener("pointerdown",e=>{e.preventDefault();touchDirs.add(dir);b.setPointerCapture?.(e.pointerId)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>touchDirs.delete(dir))});
+const fb=$("fireButton");fb.addEventListener("pointerdown",e=>{e.preventDefault();shooting=true;fb.setPointerCapture?.(e.pointerId)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])fb.addEventListener(ev,()=>shooting=false);
+draw();requestAnimationFrame(loop);
+</script></body></html>

@@ -22,6 +22,10 @@ end
 
 local lastId = 0
 local active = {}
+local baselineGravity = nil
+local baselineAmbient = nil
+local speedOriginals = {}
+local speedConnections = {}
 
 local function announce(message, duration)
     eventSignal:FireAllClients("announcement", message, duration)
@@ -50,17 +54,18 @@ local function runEvent(event)
 
     local token = effectKey(typeName)
     if typeName == "low_gravity" then
-        local original = workspace.Gravity
+        if baselineGravity == nil then baselineGravity = workspace.Gravity end
         workspace.Gravity = 70
         announce("LOW GRAVITY EVENT!", 4)
         task.delay(duration, function()
             if active[typeName] == token then
-                workspace.Gravity = original
+                workspace.Gravity = baselineGravity or 196.2
+                baselineGravity = nil
                 active[typeName] = nil
             end
         end)
     elseif typeName == "disco" then
-        local original = Lighting.Ambient
+        if baselineAmbient == nil then baselineAmbient = Lighting.Ambient end
         announce("DISCO MODE!", 4)
         task.spawn(function()
             local untilTime = os.clock() + duration
@@ -69,37 +74,39 @@ local function runEvent(event)
                 task.wait(.36)
             end
             if active[typeName] == token then
-                Lighting.Ambient = original
+                Lighting.Ambient = baselineAmbient or Color3.new(0, 0, 0)
+                baselineAmbient = nil
                 active[typeName] = nil
             end
         end)
     elseif typeName == "speed_boost" then
         announce("SPEED BOOST!", 4)
-        local originals = {}
         local function boost(character)
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-            if humanoid and active[typeName] == token then
-                if originals[humanoid] == nil then originals[humanoid] = humanoid.WalkSpeed end
+            if humanoid and active[typeName] then
+                if speedOriginals[humanoid] == nil then speedOriginals[humanoid] = humanoid.WalkSpeed end
                 humanoid.WalkSpeed = math.max(humanoid.WalkSpeed, 28)
             end
         end
-        for _, player in ipairs(Players:GetPlayers()) do boost(player.Character) end
-        local connection = Players.PlayerAdded:Connect(function(player)
-            player.CharacterAdded:Connect(boost)
-        end)
-        local charConnections = {}
-        for _, player in ipairs(Players:GetPlayers()) do
-            table.insert(charConnections, player.CharacterAdded:Connect(boost))
-        end
-        task.delay(duration, function()
-            connection:Disconnect()
-            for _, c in ipairs(charConnections) do c:Disconnect() end
-            if active[typeName] == token then
-                for humanoid, speed in pairs(originals) do
-                    if humanoid.Parent then humanoid.WalkSpeed = speed end
-                end
-                active[typeName] = nil
+        -- Reuse connections across overlapping boosts so character respawns also receive the event.
+        if not speedConnections.global then
+            speedConnections.global = Players.PlayerAdded:Connect(function(player)
+                speedConnections[player] = player.CharacterAdded:Connect(boost)
+            end)
+            for _, player in ipairs(Players:GetPlayers()) do
+                speedConnections[player] = player.CharacterAdded:Connect(boost)
             end
+        end
+        for _, player in ipairs(Players:GetPlayers()) do boost(player.Character) end
+        task.delay(duration, function()
+            if active[typeName] ~= token then return end
+            for _, connection in pairs(speedConnections) do connection:Disconnect() end
+            table.clear(speedConnections)
+            for humanoid, speed in pairs(speedOriginals) do
+                if humanoid.Parent then humanoid.WalkSpeed = speed end
+            end
+            table.clear(speedOriginals)
+            active[typeName] = nil
         end)
     end
 end

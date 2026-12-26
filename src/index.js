@@ -212,6 +212,7 @@ export default {
       if (!env.DB) return json({ message: "Registration unavailable." }, 503);
 
       try {
+        await ensureTables(env);
         await env.DB.prepare(`
           INSERT INTO registrations (email, consent)
           VALUES (?, 1) ON CONFLICT(email) DO NOTHING
